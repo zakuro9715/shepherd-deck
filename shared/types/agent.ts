@@ -64,6 +64,12 @@ export type StartFailure =
   | 'not-installed'
   /** The session is open in another process, which only ends when asked to */
   | 'running'
+  /** A worktree needs a repository */
+  | 'not-repository'
+  | 'invalid-branch'
+  | 'invalid-location'
+  /** Git could not create the worktree, and its message says why */
+  | 'worktree'
   | 'failed'
 
 export type SessionEntry = MessageEntry | ToolEntry

@@ -78,6 +78,18 @@ test('startAgent rejects what it cannot start', async () => {
   }
 })
 
+test('startAgent rejects worktrees it cannot create', async () => {
+  await assert.rejects(startAgent({ kind: 'claude', cwd: '/', worktree: 'x' }), { reason: 'not-repository' })
+  for (const worktree of ['', ' ', '-f', '../x', 3, null]) {
+    await assert.rejects(startAgent({ kind: 'claude', cwd: '/', worktree }), { reason: 'invalid-branch' })
+  }
+  for (const location of ['', ' ', 'a\0b', 3, null]) {
+    await assert.rejects(startAgent({ kind: 'claude', cwd: '/', worktree: 'x', location }), { reason: 'invalid-location' })
+  }
+  const resume = '00000000-0000-0000-0000-000000000000'
+  await assert.rejects(startAgent({ kind: 'claude', cwd: '/', resume, worktree: 'x' }), { reason: 'failed' })
+})
+
 test('agents do not inherit the session of another agent', () => {
   const env = { PATH: '/bin', CLAUDE_CONFIG_DIR: '/c', CLAUDE_CODE_USE_BEDROCK: '1' }
   assert.deepEqual(agentEnvironment(env, '/own'), env)

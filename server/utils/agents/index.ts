@@ -3,7 +3,8 @@ import type { Terminal } from '../terminal.ts'
 import type { Pane } from '../tmux.ts'
 import type { AgentProvider } from './common.ts'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { checkDirectory, currentId, hostAgent, hostedAgents, pendingSummary, StartError } from '../agentHost.ts'
+import { checkDirectory, checkInstalled, currentId, hostAgent, hostedAgents, pendingSummary, StartError } from '../agentHost.ts'
+import { findRoot, gitAddWorktree, GitError, isBranchName } from '../git.ts'
 import { processStartTime } from '../proc.ts'
 import { findRepository } from '../repository.ts'
 import { sendToTerminal } from '../sendText.ts'
@@ -104,14 +105,36 @@ async function endProcess (pid: number): Promise<void> {
 
 const SESSION_ID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/
 
-/** Starts an agent in a terminal of the dashboard, or continues a session there. */
+/** Creates a worktree for a new agent. Returns its path. */
+async function createWorktree (kind: AgentKind, directory: string, branch: unknown, location: unknown): Promise<string> {
+  const name = typeof branch === 'string' ? branch.trim() : ''
+  if (!name || !await isBranchName(name)) {throw new StartError('invalid-branch')}
+  const place = typeof location === 'string' ? location.trim() : undefined
+  if (location !== undefined && (!place || place.includes('\0'))) {throw new StartError('invalid-location')}
+  if (!await findRoot(directory)) {throw new StartError('not-repository')}
+  // Otherwise the worktree would be left behind without an agent.
+  await checkInstalled(kind)
+  try {
+    return await gitAddWorktree(directory, name, place)
+  } catch (error) {
+    if (!(error instanceof GitError)) {throw error}
+    throw new StartError('worktree', 'message' in error.failure ? error.failure.message : undefined)
+  }
+}
+
+/**
+ * Starts an agent in a terminal of the dashboard, or continues a session there. With the name of a new branch as
+ * `worktree`, the agent starts in a new worktree of the repository, at `location` if that is given.
+ */
 export async function startAgent (
-  { kind, cwd, resume, takeover }: Record<string, unknown>,
+  { kind, cwd, resume, takeover, worktree, location }: Record<string, unknown>,
 ): Promise<{ kind: AgentKind, id: string }> {
   const provider = findProvider(kind)
   if (!provider || (resume !== undefined && !(typeof resume === 'string' && SESSION_ID.test(resume)))) {
     throw new StartError('failed')
   }
+  // Sessions belong to the directory they were started in.
+  if (resume !== undefined && worktree !== undefined) {throw new StartError('failed')}
   const directory = await checkDirectory(cwd)
   const running = resume ? await findAgent(provider.kind, resume) : undefined
   if (running) {
@@ -124,7 +147,8 @@ export async function startAgent (
       await endProcess(pid)
     }
   }
-  return { kind: provider.kind, id: await hostAgent(provider.kind, directory, resume) }
+  const target = worktree === undefined ? directory : await createWorktree(provider.kind, directory, worktree, location)
+  return { kind: provider.kind, id: await hostAgent(provider.kind, target, resume) }
 }
 
 /** Returns null unless the agent is running, so ids from requests never reach the file system. */

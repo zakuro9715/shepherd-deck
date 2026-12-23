@@ -7,6 +7,6 @@ export default defineEventHandler(async event => {
     return await startAgent(body ?? {})
   } catch (error) {
     if (!(error instanceof StartError)) {throw error}
-    throw createError({ statusCode: 409, statusMessage: 'Not started', data: { reason: error.reason } })
+    throw createError({ statusCode: 409, statusMessage: 'Not started', data: { reason: error.reason, detail: error.detail } })
   }
 })

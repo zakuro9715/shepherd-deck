@@ -20,9 +20,13 @@ export interface HostedAgent {
 export class StartError extends Error {
   readonly reason: StartFailure
 
-  constructor (reason: StartFailure) {
+  /** What Git printed */
+  readonly detail?: string
+
+  constructor (reason: StartFailure, detail?: string) {
     super(`Could not start the agent: ${reason}`)
     this.reason = reason
+    if (detail) {this.detail = detail}
   }
 }
 
@@ -82,6 +86,11 @@ export async function checkDirectory (value: unknown): Promise<string> {
   const isDirectory = isAbsolute(path) && await stat(path).then(stats => stats.isDirectory(), () => false)
   if (!isDirectory) {throw new StartError('invalid-directory')}
   return path
+}
+
+/** Fails when the command of the agent is missing. */
+export async function checkInstalled (kind: AgentKind): Promise<void> {
+  await findExecutable(kind, agentEnvironment(process.env, process.cwd()).PATH)
 }
 
 /** Starts an agent in a directory, or continues the given session. Returns its id. */

@@ -2,12 +2,12 @@ import type { GitError } from '../server/utils/git.ts'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { stripVTControlCharacters } from 'node:util'
 import { gitScreen, showControls } from '../app/utils/gitScreen.ts'
-import { gitCommit, gitDiff, gitDiscard, gitPush, gitStage, gitStatus } from '../server/utils/git.ts'
+import { gitAddWorktree, gitCommit, gitDiff, gitDiscard, gitPush, gitStage, gitStatus, worktreePath } from '../server/utils/git.ts'
 
 async function withRepository (run: (root: string, git: (...args: string[]) => string) => Promise<void>) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'agents-dashboard-')))
@@ -199,4 +199,43 @@ test('gitScreen draws files with clickable parts', () => {
 
 test('showControls keeps colors only', () => {
   assert.equal(showControls('\u001B[1;31mred\u001B[m\t\u001B[2J\r\n\u001B]0;x\u0007\u009B'), '\u001B[1;31mred\u001B[m\t^[[2J^M\n^[]0;x^G\\x9b')
+})
+
+test('adds worktrees next to the main repository', () => withRepository(async (root, git) => {
+  const worktrees = `${root}.worktrees`
+  try {
+    git('commit', '--quiet', '--allow-empty', '--message=first')
+    await mkdir(join(root, 'sub'))
+    const first = await gitAddWorktree(join(root, 'sub'), 'feat/one')
+    assert.equal(first, join(worktrees, 'feat-one'))
+    assert.equal((await gitStatus(first))?.branch, 'feat/one')
+    assert.deepEqual(await states(root), [])
+
+    // From a worktree, it starts at the commit there but is not nested.
+    execFileSync('git', ['commit', '--quiet', '--allow-empty', '--message=second'], { cwd: first })
+    const second = await gitAddWorktree(first, 'two')
+    assert.equal(second, join(worktrees, 'two'))
+    assert.equal(git('rev-parse', 'two'), git('rev-parse', 'feat/one'))
+
+    const third = await gitAddWorktree(first, 'three', '../{repository}.worktrees/deep/{branch}-x')
+    assert.equal(third, join(worktrees, 'deep/three-x'))
+    assert.equal((await gitStatus(third))?.root, third)
+
+    await assert.rejects(gitAddWorktree(root, 'two'), (error: GitError) => error.failure.reason === 'git')
+    for (const name of ['', '..', '-f', 'a b', 'a..b', '../x']) {
+      await assert.rejects(gitAddWorktree(root, name), { failure: { reason: 'invalid' } }, name)
+    }
+    await assert.rejects(gitAddWorktree(tmpdir(), 'x'), { failure: { reason: 'invalid' } })
+  } finally {
+    await rm(worktrees, { recursive: true, force: true })
+  }
+}))
+
+test('worktreePath fills in the location', () => {
+  assert.equal(worktreePath('/r/app', 'feat/a', '../{repository}-{branch}'), '/r/app-feat-a')
+  assert.equal(worktreePath('/r/app', 'a', '.worktrees/{branch}'), '/r/app/.worktrees/a')
+  assert.equal(worktreePath('/r/app', 'a', '~/w/{repository}/{branch}'), join(homedir(), 'w/app/a'))
+  assert.equal(worktreePath('/r/app', 'a', '/fixed'), '/fixed')
+  // Names are not patterns.
+  assert.equal(worktreePath('/r/app', '{repository}$&', '/w/{branch}'), '/w/{repository}$&')
 })

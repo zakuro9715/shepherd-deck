@@ -1,6 +1,10 @@
 import type { GitDiff, GitFailure, GitFile, GitPush, GitStatus } from '../../shared/types/git.ts'
 import { spawn } from 'node:child_process'
+import { homedir } from 'node:os'
+import { basename, resolve } from 'node:path'
 import { isDiscardable } from '../../shared/utils/git.ts'
+import { WORKTREE_LOCATIONS } from '../../shared/utils/worktree.ts'
+import { findRepository } from './repository.ts'
 import { shellEnvironment } from './shell.ts'
 
 const TIMEOUT = 15_000
@@ -96,7 +100,7 @@ export function parseStatus (output: string): Omit<GitStatus, 'root' | 'push'> {
   return { branch, files: files.toSorted((a, b) => a.path < b.path ? -1 : 1) }
 }
 
-async function findRoot (cwd: string): Promise<string | null> {
+export async function findRoot (cwd: string): Promise<string | null> {
   try {
     return (await git(cwd, ['rev-parse', '--show-toplevel'])).replace(/\n$/, '') || null
   } catch (error) {
@@ -208,4 +212,37 @@ export async function gitPush (cwd: string, target: unknown, head: unknown): Pro
   const found = await findPush(root, branch)
   if (!found || found.push.target !== target || found.push.head !== head) {throw new GitError({ reason: 'changed' })}
   await git(root, ['push', ...found.args], { timeout: HOOKS_TIMEOUT })
+}
+
+export async function isBranchName (name: string): Promise<boolean> {
+  // Git accepts a leading dash in references, but not in the names of branches.
+  if (name.startsWith('-')) {return false}
+  try {
+    await git('/', ['check-ref-format', `refs/heads/${name}`])
+    return true
+  } catch (error) {
+    if (error instanceof GitError) {return false}
+    throw error
+  }
+}
+
+/** Fills in a location such as those in `WORKTREE_LOCATIONS`. */
+export function worktreePath (repository: string, branch: string, location: string): string {
+  const values: Record<string, string> = { repository: basename(repository), branch: branch.replaceAll('/', '-') }
+  const path = location
+    .replace(/^~(?=\/|$)/, () => homedir())
+    .replace(/\{(repository|branch)\}/g, (_, name: string) => values[name]!)
+  return resolve(repository, path)
+}
+
+/**
+ * Creates a worktree with a new branch, which starts at the commit that is checked out in the directory. Returns its
+ * path.
+ */
+export async function gitAddWorktree (cwd: string, branch: string, location: string = WORKTREE_LOCATIONS[0]): Promise<string> {
+  const root = await findRoot(cwd)
+  if (!root || !await isBranchName(branch)) {throw new GitError({ reason: 'invalid' })}
+  const path = worktreePath(await findRepository(root), branch, location)
+  await git(root, ['worktree', 'add', '--quiet', '-b', branch, '--', path, 'HEAD'], { timeout: HOOKS_TIMEOUT })
+  return path
 }
