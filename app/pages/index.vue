@@ -42,10 +42,6 @@
   const listOpen = useAgentListOpen()
   const { mobile } = useDisplay()
 
-  onMounted(() => {
-    listOpen.value = !mobile.value
-  })
-
   const { data, error } = useAgents()
 
   const { panes, selectedKey, openKeys, select, close, rename } = usePanes()
