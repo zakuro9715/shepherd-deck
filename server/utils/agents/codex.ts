@@ -1,13 +1,19 @@
-import type { AgentStatus, AgentSummary } from '../../../shared/types/agent.ts'
+import type { AgentStatus, AgentSummary, SessionEntry, ToolEntry } from '../../../shared/types/agent.ts'
 import type {JsonRecord} from '../jsonl.ts';
 import type { AgentProvider } from './common.ts'
+import { execFile } from 'node:child_process'
+import { readlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { hostedTerminal } from '../agentHost.ts'
 import {  readJsonl } from '../jsonl.ts'
 import { openFilesOf, processStartDate, terminalProcessesOf } from '../proc.ts'
 import { queryRow } from '../sqlite.ts'
 import { paneOf } from '../tmux.ts'
+import { contentText, formatInput, SendError, shellEntry, summarizeInput } from './common.ts'
+
+const execFileAsync = promisify(execFile)
 
 const root = () => process.env.CODEX_HOME || join(homedir(), '.codex')
 
@@ -21,13 +27,74 @@ export function codexStatus (records: JsonRecord[]): AgentStatus {
   return last?.payload.type === 'task_started' ? 'busy' : 'idle'
 }
 
-/** Files of the open threads, by the id of the thread */
-async function openRollouts (): Promise<Map<string, string>> {
+export function codexEntries (records: JsonRecord[]): SessionEntry[] {
+  const entries: SessionEntry[] = []
+  const tools = new Map<string, ToolEntry>()
+
+  for (const [index, { type, payload, timestamp }] of records.entries()) {
+    if (!payload) {continue}
+    const base = { id: String(index), timestamp }
+    const addMessage = (role: 'user' | 'assistant', content: unknown) => {
+      const text = contentText(content).trim()
+      if (text) {entries.push({ ...base, type: 'message', role, text })}
+    }
+
+    if (type === 'event_msg') {
+      switch (payload.type) {
+      case 'item_completed': {
+        if (payload.item?.type === 'UserMessage') {addMessage('user', payload.item.content)}
+        if (payload.item?.type === 'AgentMessage') {addMessage('assistant', payload.item.content)}
+        if (payload.item?.type === 'CommandExecution' && payload.item.source === 'user_shell') {
+          const { command, aggregated_output: output, exit_code: exitCode } = payload.item
+          entries.push({ ...shellEntry(base, command?.at(-1) ?? ''), output: output ?? '', isError: exitCode !== 0 })
+        }
+      
+      break;
+      }
+      case 'user_message': {
+        addMessage('user', payload.message)
+      
+      break;
+      }
+      case 'agent_message': {
+        addMessage('assistant', payload.message)
+      
+      break;
+      }
+      // No default
+      }
+    } else if (type === 'response_item') {
+      if (payload.type === 'custom_tool_call' || payload.type === 'function_call') {
+        const input = payload.input ?? payload.arguments
+        const tool: ToolEntry = {
+          ...base,
+          type: 'tool',
+          name: payload.name,
+          summary: summarizeInput(input),
+          input: formatInput(input),
+        }
+        tools.set(payload.call_id, tool)
+        entries.push(tool)
+      } else if (payload.type === 'custom_tool_call_output' || payload.type === 'function_call_output') {
+        const tool = tools.get(payload.call_id)
+        if (tool) {tool.output = contentText(payload.output)}
+      }
+    }
+  }
+  return entries
+}
+
+interface Rollout {
+  pid: number
+  path: string
+}
+
+async function openRollouts (): Promise<Map<string, Rollout>> {
   const sessions = join(root(), 'sessions/')
-  const rollouts = new Map<string, string>()
+  const rollouts = new Map<string, Rollout>()
   for (const file of await openFilesOf('codex')) {
     const id = file.path.startsWith(sessions) && file.path.match(ROLLOUT)?.[1]
-    if (id) {rollouts.set(id, file.path)}
+    if (id) {rollouts.set(id, file)}
   }
   return rollouts
 }
@@ -76,7 +143,7 @@ export const codexProvider: AgentProvider = {
   kind: 'codex',
   async list () {
     const rollouts = await openRollouts()
-    return Promise.all([...rollouts].map(async ([id, path]): Promise<AgentSummary> => {
+    return Promise.all([...rollouts].map(async ([id, { path }]): Promise<AgentSummary> => {
       const { records, mtimeMs } = await readJsonl(path)
       const thread = queryRow(join(root(), 'state_5.sqlite'), 'select * from threads where id = ?', id)
       const meta = records.find(record => record.type === 'session_meta')?.payload
@@ -89,6 +156,18 @@ export const codexProvider: AgentProvider = {
         updatedAt: mtimeMs,
       }
     }))
+  },
+  async read (id) {
+    const path = (await openRollouts()).get(id)?.path
+    return path ? codexEntries((await readJsonl(path)).records) : []
+  },
+  async send (id, text) {
+    const rollout = (await openRollouts()).get(id)
+    if (!rollout) {throw new SendError('not-running')}
+    // Many threads can share one process, so the thread is addressed by id instead of by terminal.
+    // The executable of that process is used to match its version.
+    const codex = await readlink(`/proc/${rollout.pid}/exe`)
+    await execFileAsync(codex, ['queue', `--thread=${id}`, `--message=${text}`], { timeout: 15_000 })
   },
   async screenProcess (id) {
     const [threads, processes] = await Promise.all([codexProvider.list(), terminalProcessesOf('codex')])

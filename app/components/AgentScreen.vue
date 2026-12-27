@@ -35,12 +35,7 @@
 </template>
 
 <script setup lang="ts">
-  const props = defineProps<{
-    sessionKey: string
-    visible: boolean
-    /** Whether to take the focus when the screen opens. Several panes can open at once. */
-    autofocus: boolean
-  }>()
+  const props = defineProps<{ sessionKey: string, visible: boolean }>()
   /** Asks to open the agent in a terminal of the dashboard */
   const emit = defineEmits<{ move: [] }>()
 
@@ -111,8 +106,7 @@
     })
     resizeObserver = new ResizeObserver(fit)
     resizeObserver.observe(scroller.value!)
-    connect()
-    if (props.autofocus && props.visible) screen.focus()
+    open()
   })
   onBeforeUnmount(() => resizeObserver?.disconnect())
 

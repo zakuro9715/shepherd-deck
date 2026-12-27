@@ -23,6 +23,8 @@ export interface Terminal {
   title: () => string
   /** The text on the screen */
   capture: () => Promise<string>
+  paste: (text: string) => void
+  write: (data: string) => void
   attach: (send: Send) => TerminalView
   close: () => void
 }
@@ -117,6 +119,8 @@ export function createTerminal (
       const { active } = screen.buffer
       return Array.from({ length: screen.rows }, (_, row) => active.getLine(active.baseY + row)?.translateToString(true) ?? '').join('\n')
     },
+    paste,
+    write,
     attach (viewer) {
       // Output from now on has to follow the replay, which has to wait for the output before.
       let held: TerminalServerMessage[] | null = []

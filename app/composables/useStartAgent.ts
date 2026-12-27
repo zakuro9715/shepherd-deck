@@ -13,6 +13,8 @@ interface StartOptions {
 
 /** Starts agents in a terminal of the dashboard. */
 export function useStartAgent () {
+  /** Agents whose screen matters more than their conversation, which is still empty */
+  const started = useState<string[]>('startedAgents', () => [])
   const starting = ref(false)
   const failure = ref<StartFailure | null>(null)
   /** What Git printed, if that is why the agent did not start */
@@ -28,6 +30,7 @@ export function useStartAgent () {
     try {
       const { kind, id } = await $fetch<{ kind: AgentKind, id: string }>('/api/agents', { method: 'POST', body: options })
       const key = `${kind}:${id}`
+      started.value = [...started.value, key]
       await refresh()
       return key
     } catch (error) {
@@ -40,5 +43,5 @@ export function useStartAgent () {
     }
   }
 
-  return { starting, failure, failureDetail, start }
+  return { started, starting, failure, failureDetail, start }
 }

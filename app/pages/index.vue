@@ -22,6 +22,7 @@
         :min-width="visibleKeys.length > 1 ? 400 : 0"
         :session-key="key"
         :splittable="!mobile"
+        :wide="visibleKeys.length === 1 && !mobile"
         @close="close(key)"
         @focusin="select(key)"
         @open="select($event, true)"
