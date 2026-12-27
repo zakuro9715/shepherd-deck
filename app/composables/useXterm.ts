@@ -53,6 +53,7 @@ export function useXterm (container: Readonly<ShallowRef<HTMLElement | null>>, o
     terminal.loadAddon(new Unicode11Addon())
     terminal.unicode.activeVersion = '11'
     ignoreQueries(terminal)
+    terminal.onBell(beep)
     updateTheme()
     terminal.open(container.value)
     // Copies the selection if there is one. Otherwise the shell gets Ctrl+C.
