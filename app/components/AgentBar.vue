@@ -1,26 +1,20 @@
 <template>
   <v-footer app border="t" class="pa-1">
-    <v-slide-group
+    <!-- The height is limited, so that many sessions leave room for the page. -->
+    <nav
       ref="group"
       :aria-label="t('runningAgents')"
-      class="flex-1-1-0"
-      role="navigation"
-      show-arrows
+      class="d-flex flex-wrap flex-1-1-0 overflow-y-auto max-h-[40vh]"
     >
-      <!-- The slide group handles focus and keys for direct children only, so the browser's behavior is kept here. -->
       <section
         v-for="({ repository, agents: members }, index) in groups"
         :key="repository"
-        class="d-flex flex-column align-start px-1"
+        class="d-flex flex-column align-start max-w-full px-1"
         :class="{ 'border-s': index > 0 }"
-        @focusin.stop
-        @keydown.stop
       >
-        <!-- Stays in view while the sessions of a wide group are scrolled. -->
         <v-btn
           :append-icon="!mobile && members.length > 1 ? 'mdi-view-split-vertical' : undefined"
           :aria-pressed="isShowing(openKeys, members.map(agentKey))"
-          class="position-sticky left-0"
           :color="isShowing(openKeys, members.map(agentKey)) ? 'primary' : undefined"
           :readonly="mobile"
           size="x-small"
@@ -30,7 +24,7 @@
           @click="mobile || emit('toggle-all', members.map(agentKey))"
         />
 
-        <v-list v-if="expanded" class="d-flex pa-0 overflow-visible" lines="two" nav>
+        <v-list v-if="expanded" class="d-flex flex-wrap pa-0 overflow-visible" lines="two" nav>
           <AgentMenu v-for="agent in members" :key="agentKey(agent)" v-slot="{ props: menu }" :agent="agent">
             <AgentListItem
               v-bind="menu"
@@ -45,7 +39,7 @@
           </AgentMenu>
         </v-list>
 
-        <div v-else class="d-flex">
+        <div v-else class="d-flex flex-wrap">
           <AgentMenu v-for="agent in members" :key="agentKey(agent)" v-slot="{ props: menu }" :agent="agent">
             <v-btn
               v-bind="menu"
@@ -68,7 +62,7 @@
           </AgentMenu>
         </div>
       </section>
-    </v-slide-group>
+    </nav>
 
     <v-btn
       :aria-expanded="expanded"
@@ -105,7 +99,7 @@
   const group = useTemplateRef('group')
 
   function showSelected () {
-    group.value?.$el.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    group.value?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
 
   onMounted(showSelected)
