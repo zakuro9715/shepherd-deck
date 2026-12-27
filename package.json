@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
-    "dev": "nuxt dev",
+    "dev": "PORT=8888 nuxt dev",
     "generate": "nuxt generate",
-    "preview": "HOST=127.0.0.1 nuxt preview",
+    "preview": "HOST=127.0.0.1 PORT=8888 nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "node --test test/*.test.ts",
     "lint": "eslint",
