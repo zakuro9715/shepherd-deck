@@ -39,6 +39,14 @@
 </template>
 
 <script setup lang="ts">
+  const { baseURL } = useRuntimeConfig().app
+  useHead({
+    link: [
+      { rel: 'manifest', href: `${baseURL}manifest.webmanifest` },
+      { rel: 'apple-touch-icon', href: `${baseURL}icons/icon-192.png` },
+    ],
+  })
+
   const listOpen = useAgentListOpen()
   const { data } = provideAgents()
   const { selectedKey, openKeys, select, toggleAll } = usePanes()
