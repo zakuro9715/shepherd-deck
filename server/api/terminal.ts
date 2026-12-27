@@ -3,7 +3,7 @@ import type { TerminalView } from '../utils/terminal.ts'
 import { findAgent, findAgentScreen } from '../utils/agents/index.ts'
 import { viewAgentScreen } from '../utils/agentScreen.ts'
 import { isLocalRequest } from '../utils/localRequest.ts'
-import { closeShell, viewShell } from '../utils/terminal.ts'
+import { closeShells, viewShell } from '../utils/terminal.ts'
 
 const views = new Map<string, { agent: string, view: TerminalView }>()
 
@@ -42,7 +42,7 @@ export default defineWebSocketHandler({
       if (peer.websocket.readyState !== 1) {return}
       let view: TerminalView
       if (!screen) {
-        view = viewShell(agent, running.cwd, send)
+        view = viewShell(agent, query.get('shell') ?? '', running.cwd, send)
       } else if ('terminal' in screen) {
         view = screen.terminal.attach(send)
       } else {
@@ -60,7 +60,9 @@ export default defineWebSocketHandler({
   async close (peer) {
     const closed = views.get(peer.id)
     views.delete(peer.id)
-    // Without the agent, there is no way back to its terminal.
-    if (closed?.view.detach() && !await findAgent(...parseKey(closed.agent))) {closeShell(closed.agent)}
+    closed?.view.detach()
+    // Without the agent, there is no way back to its shells.
+    const isWatched = () => [...views.values()].some(({ agent }) => agent === closed?.agent)
+    if (closed && !isWatched() && !await findAgent(...parseKey(closed.agent)) && !isWatched()) {closeShells(closed.agent)}
   },
 })

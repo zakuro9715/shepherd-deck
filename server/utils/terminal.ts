@@ -163,27 +163,41 @@ export function createTerminal (
   }
 }
 
-/** Shells opened from the dashboard, by agent. They stay open until they exit or the server ends. */
-const shells = new Map<string, Terminal>()
+/** Shells opened from the dashboard, by agent and name. They stay open until they exit or the server ends. */
+const shells = new Map<string, Map<string, Terminal>>()
 
-/** Shows the shell of an agent, which starts one in the directory unless it is open already. */
-export function viewShell (agent: string, cwd: string, send: Send): TerminalView {
-  let shell = shells.get(agent)
+/** Shows a shell of an agent, which starts in the directory unless it is open already. */
+export function viewShell (agent: string, name: string, cwd: string, send: Send): TerminalView {
+  const ofAgent = shells.get(agent) ?? new Map<string, Terminal>()
+  shells.set(agent, ofAgent)
+  let shell = ofAgent.get(name)
   if (!shell) {
-    shell = createTerminal({
+    const started = createTerminal({
       command: process.env.SHELL || '/bin/sh',
       cwd,
       env: shellEnvironment(process.env, process.cwd()),
-    }, () => shells.delete(agent))
-    shells.set(agent, shell)
+    }, () => {
+      // Another shell can have taken its place.
+      if (ofAgent.get(name) === started) {ofAgent.delete(name)}
+    })
+    shell = started
+    ofAgent.set(name, shell)
   }
   return shell.attach(send)
 }
 
-export function closeShell (agent: string): void {
-  shells.get(agent)?.close()
+export function closeShell (agent: string, name: string): void {
+  const shell = shells.get(agent)?.get(name)
+  // It takes a moment to end, and must not be shown again.
+  shells.get(agent)?.delete(name)
+  shell?.close()
+}
+
+export function closeShells (agent: string): void {
+  for (const name of shells.get(agent)?.keys() ?? []) {closeShell(agent, name)}
+  shells.delete(agent)
 }
 
 export function closeAllShells (): void {
-  for (const shell of shells.values()) {shell.close()}
+  for (const agent of shells.keys()) {closeShells(agent)}
 }

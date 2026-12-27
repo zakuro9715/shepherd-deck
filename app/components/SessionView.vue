@@ -67,34 +67,102 @@
       </template>
     </v-list-item>
 
-    <v-tabs
-      ref="tabList"
-      v-model="tab"
-      border="b"
-      class="flex-0-0"
-      color="primary"
-      density="compact"
-    >
-      <v-tab
-        v-for="item in tabs"
-        :key="item.value"
-        :prepend-icon="item.icon"
-        size="small"
-        :text="item.value === 'git' ? 'Git' : t(item.value)"
-        :value="item.value"
-      />
-    </v-tabs>
+    <v-sheet border="b" class="d-flex align-center flex-0-0" color="transparent">
+      <v-tabs
+        ref="tabList"
+        v-model="tab"
+        class="flex-0-1"
+        color="primary"
+        density="compact"
+      >
+        <v-tab
+          v-for="item in tabs"
+          :key="item.id"
+          :prepend-icon="TAB_ICONS[item.kind]"
+          size="small"
+          :text="tabName(item)"
+          :value="item.id"
+          @keydown="$event.key === 'Delete' && closeTab(item)"
+        >
+          <template v-if="item.number > 1" #append>
+            <v-icon
+              :aria-label="t('closeTab', { name: tabName(item) })"
+              icon="mdi-close"
+              size="16"
+              :title="t('closeTab', { name: tabName(item) })"
+              @click.stop="closeTab(item)"
+            />
+          </template>
+        </v-tab>
+      </v-tabs>
+
+      <v-menu>
+        <template #activator="{ props: activator }">
+          <v-btn
+            v-bind="activator"
+            :aria-label="t('addTab')"
+            icon="mdi-plus"
+            size="x-small"
+            :title="t('addTab')"
+            variant="text"
+          />
+        </template>
+
+        <v-list density="compact">
+          <v-list-item
+            v-for="kind in TAB_KINDS"
+            :key="kind"
+            :prepend-icon="TAB_ICONS[kind]"
+            :title="t(kind)"
+            @click="tab = addTab(kind)"
+          />
+        </v-list>
+      </v-menu>
+    </v-sheet>
 
     <!-- These stay mounted once they were opened, so that switching tabs keeps their content. -->
-    <AgentScreen
-      v-if="screenOpened"
-      v-show="tab === 'screen'"
-      :key="screenVersion"
-      class="flex-1-1-0"
-      :session-key="sessionKey"
-      :visible="tab === 'screen'"
-      @move="moveHere"
-    />
+    <template v-for="{ id, kind } in tabs.filter(item => opened.has(item.id))" :key="id">
+      <SessionConversation
+        v-if="kind === 'conversation'"
+        v-show="tab === id"
+        class="flex-1-1-0"
+        :data="data"
+        :ended="ended"
+        :error="error"
+        :resumable="hasSession"
+        :starting="starting"
+        :wide="wide"
+        @resume="resume()"
+        @sent="refresh"
+      />
+
+      <AgentScreen
+        v-else-if="kind === 'screen'"
+        v-show="tab === id"
+        :key="screenVersion"
+        class="flex-1-1-0"
+        :session-key="sessionKey"
+        :visible="tab === id"
+        @move="moveHere"
+      />
+
+      <TerminalView
+        v-else-if="kind === 'terminal'"
+        v-show="tab === id"
+        class="flex-1-1-0"
+        :session-key="sessionKey"
+        :shell="id"
+        :visible="tab === id"
+      />
+
+      <GitView
+        v-else
+        v-show="tab === id"
+        class="flex-1-1-0"
+        :session-key="sessionKey"
+        :visible="tab === id"
+      />
+    </template>
 
     <v-dialog v-model="confirming" max-width="480">
       <v-card :title="t('moveTitle')">
@@ -111,82 +179,6 @@
     </v-dialog>
 
     <v-snackbar color="error" :model-value="!!failure" :text="t('startFailed')" @update:model-value="failure = null" />
-
-    <TerminalView
-      v-if="terminalOpened"
-      v-show="tab === 'terminal'"
-      class="flex-1-1-0"
-      :session-key="sessionKey"
-      :visible="tab === 'terminal'"
-    />
-
-    <GitView
-      v-if="gitOpened"
-      v-show="tab === 'git'"
-      class="flex-1-1-0"
-      :session-key="sessionKey"
-      :visible="tab === 'git'"
-    />
-
-    <div v-show="tab === 'conversation'" ref="scroller" class="flex-1-1-0 overflow-y-auto" @scroll.passive="onScroll">
-      <v-progress-linear v-if="!data && !error" indeterminate />
-
-      <v-container fluid>
-        <v-row gap="4">
-          <v-col v-if="data?.omitted" cols="12">
-            <v-divider>{{ t('omitted', { count: data.omitted }) }}</v-divider>
-          </v-col>
-
-          <v-col v-if="data?.entries.length === 0" cols="12">
-            <v-empty-state icon="mdi-message-outline" :title="t('noMessages')" />
-          </v-col>
-
-          <template v-for="entry in data?.entries ?? []" :key="entry.id">
-            <v-col v-if="entry.type === 'tool'" :cols="entry.byUser ? 10 : 12" :offset="entry.byUser ? 2 : 0">
-              <SessionToolCall :tool="entry" />
-            </v-col>
-
-            <v-col v-else :cols="entry.role === 'user' || wide ? 10 : 12" :offset="entry.role === 'user' ? 2 : 0">
-              <v-card
-                :aria-label="t(`role.${entry.role}`)"
-                :class="{ 'ms-auto': entry.role === 'user' }"
-                :color="entry.role === 'user' ? 'primary' : 'secondary'"
-                max-width="900"
-                role="article"
-                variant="tonal"
-              >
-                <v-card-text v-if="entry.role === 'user'" class="text-pre-wrap text-break">{{ entry.text }}</v-card-text>
-
-                <v-card-text v-else>
-                  <MarkdownText :text="entry.text" />
-                </v-card-text>
-              </v-card>
-            </v-col>
-          </template>
-
-          <v-col v-if="error" cols="12">
-            <v-alert
-              density="compact"
-              :text="ended ? t('ended') : t('sessionError')"
-              :type="ended ? 'info' : 'error'"
-              variant="tonal"
-            >
-              <template v-if="ended && data && hasSession" #append>
-                <v-btn
-                  :loading="starting"
-                  size="small"
-                  :text="t('resume')"
-                  variant="text"
-                  @click="resume()"
-                />
-              </template>
-            </v-alert>
-          </v-col>
-        </v-row>
-      </v-container>
-    </div>
-
-    <SessionInput v-if="data && !ended" v-show="tab === 'conversation'" :agent="data.agent" @sent="onSent" />
   </v-sheet>
 </template>
 
@@ -214,13 +206,16 @@
 
   const { started, starting, failure, start } = useStartAgent()
   const isNew = started.value.includes(props.sessionKey)
-  const tabs = [
-    { value: 'conversation', icon: 'mdi-message-outline' },
-    { value: 'screen', icon: 'mdi-monitor' },
-    { value: 'terminal', icon: 'mdi-console' },
-    { value: 'git', icon: 'mdi-source-branch' },
-  ] as const
-  const tab = ref<(typeof tabs)[number]['value']>(isNew ? 'screen' : 'conversation')
+  const TAB_ICONS: Record<TabKind, string> = {
+    conversation: 'mdi-message-outline',
+    screen: 'mdi-monitor',
+    terminal: 'mdi-console',
+    git: 'mdi-source-branch',
+  }
+  const { tabs, add: addTab, remove: removeTab, move: moveTabs } = useSessionTabs(() => props.sessionKey)
+  const tab = ref<string>(isNew ? 'screen' : 'conversation')
+  const tabName = ({ kind, number }: SessionTab) => number > 1 ? `${t(kind)} ${number}` : t(kind)
+
   const tabList = useTemplateRef('tabList')
   const { shortcut } = useSessionShortcut('sessionTabShortcut')
 
@@ -229,31 +224,37 @@
     event.preventDefault()
     event.stopPropagation()
 
-    const next = tabs[(tabs.findIndex(item => item.value === tab.value) + 1) % tabs.length]!
-    tab.value = next.value
+    const next = tabs.value[(tabs.value.findIndex(item => item.id === tab.value) + 1) % tabs.value.length]!
+    tab.value = next.id
     await nextTick()
 
     const list = tabList.value?.$el as HTMLElement | undefined
-    if (tab.value === next.value && (document.activeElement === event.target || document.activeElement === document.body)) {
+    if (tab.value === next.id && (document.activeElement === event.target || document.activeElement === document.body)) {
       list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
     }
   }
 
-  const screenOpened = ref(isNew)
   const screenVersion = ref(0)
-  const terminalOpened = ref(false)
-  const gitOpened = ref(false)
-  watch(tab, () => {
-    if (tab.value === 'screen') screenOpened.value = true
-    if (tab.value === 'terminal') terminalOpened.value = true
-    if (tab.value === 'git') gitOpened.value = true
+  const opened = reactive(new Set([tab.value]))
+  watch(tab, id => {
+    opened.add(id)
   })
+
+  function closeTab ({ id, kind, number }: SessionTab) {
+    if (number === 1) return
+    if (tab.value === id) tab.value = tabs.value[tabs.value.findIndex(item => item.id === id) - 1]!.id
+    opened.delete(id)
+    removeTab(id)
+    // Its shell would keep running without a way back to it.
+    if (kind === 'terminal') $fetch(`${agentUrl(props.sessionKey)}/shells/${id}`, { method: 'DELETE' }).catch(() => {})
+  }
 
   // Agents get their id with their first session. Before that, they are known by their process.
   const hasSession = computed(() => !props.sessionKey.includes(':pid-'))
   watch(data, value => {
     if (!value || agentKey(value.agent) === props.sessionKey) return
     started.value = [...started.value, agentKey(value.agent)]
+    moveTabs(agentKey(value.agent))
     emit('rename', agentKey(value.agent))
   })
 
@@ -302,57 +303,17 @@
   onMounted(showActive)
   watch(() => props.active, showActive, { flush: 'post' })
 
-  const scroller = useTemplateRef('scroller')
-  let atBottom = true
-  let lastScrollTop = 0
-
-  function onScroll () {
-    // The last scroll event can arrive after the pane was closed or hidden.
-    if (!scroller.value?.clientHeight) return
-    const { scrollHeight, scrollTop, clientHeight } = scroller.value
-    // Content can also grow below the visible part, so only scrolling up stops following.
-    if (scrollHeight - scrollTop - clientHeight < 40) atBottom = true
-    else if (scrollTop < lastScrollTop) atBottom = false
-    lastScrollTop = scrollTop
-  }
-
-  function keepBottom () {
-    if (atBottom) scroller.value?.scrollTo(0, scroller.value.scrollHeight)
-  }
-
-  function followBottom () {
-    atBottom = true
-    keepBottom()
-  }
-
-  function onSent () {
-    followBottom()
-    refresh()
-  }
-
-  watch(data, keepBottom, { flush: 'post' })
-
-  // The visible part shrinks when the input grows or another pane opens.
-  let resizeObserver: ResizeObserver | undefined
-  onMounted(() => {
-    resizeObserver = new ResizeObserver(keepBottom)
-    resizeObserver.observe(scroller.value!)
-  })
-  onBeforeUnmount(() => resizeObserver?.disconnect())
-
   const { t } = useI18n({ useScope: 'local' })
 </script>
 
 <i18n lang="yaml">
 ja:
-  sessionError: セッションを取得できませんでした。再試行しています。
-  ended: このエージェントは終了しました
-  omitted: '以前の {count} 件は省略されています'
-  noMessages: まだ会話はありません
   conversation: 会話
   screen: エージェント
   terminal: ターミナル
-  resume: ここで再開
+  git: Git
+  addTab: タブを追加
+  closeTab: '{name} を閉じる'
   startFailed: ここで開けませんでした
   moveTitle: ここで開き直しますか？
   moveText: 別の端末で動いているエージェントを終了し、同じ会話をダッシュボードで再開します。サーバーを止めると、このエージェントも終了します。
@@ -362,18 +323,13 @@ ja:
   addPane: ペインを追加
   addPaneHint: 新しいペインで開く（一覧を Ctrl+クリックでも可）
   closePane: ペインを閉じる
-  role:
-    user: ユーザー
-    assistant: エージェント
 en:
-  sessionError: Could not load the session. Retrying.
-  ended: This agent has ended
-  omitted: '{count} earlier entries are not shown'
-  noMessages: No messages yet
   conversation: Conversation
   screen: Agent
   terminal: Terminal
-  resume: Resume here
+  git: Git
+  addTab: Add tab
+  closeTab: 'Close {name}'
   startFailed: Could not open it here
   moveTitle: Reopen here?
   moveText: This ends the agent in its other terminal and resumes the same conversation in the dashboard. It will end when the server is stopped.
@@ -383,7 +339,4 @@ en:
   addPane: Add pane
   addPaneHint: Open in a new pane (or Ctrl+click in a list)
   closePane: Close pane
-  role:
-    user: User
-    assistant: Agent
 </i18n>

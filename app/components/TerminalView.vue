@@ -21,13 +21,18 @@
 </template>
 
 <script setup lang="ts">
-  const props = defineProps<{ sessionKey: string, visible: boolean }>()
+  const props = defineProps<{
+    sessionKey: string
+    /** Tells the shells of a session apart */
+    shell: string
+    visible: boolean
+  }>()
 
   const container = useTemplateRef('container')
   let resizeObserver: ResizeObserver | undefined
 
   const { state, connect, send } = useTerminalSocket(
-    () => `/api/terminal?agent=${encodeURIComponent(props.sessionKey)}`,
+    () => `/api/terminal?agent=${encodeURIComponent(props.sessionKey)}&shell=${encodeURIComponent(props.shell)}`,
     message => {
       if (message.type === 'output') {
         terminal()?.write(message.data, () => send({ type: 'ack', length: message.data.length }))
