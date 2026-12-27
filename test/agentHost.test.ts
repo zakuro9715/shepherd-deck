@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { renamePane } from '../app/utils/panes.ts'
-import { agentEnvironment, closeHostedAgents, currentId, hostAgent, hostedAgents, StartError } from '../server/utils/agentHost.ts'
+import { agentEnvironment, closeHostedAgents, currentId, hostAgent, hostedAgents, setSession, StartError } from '../server/utils/agentHost.ts'
 import { endAgent, startAgent } from '../server/utils/agents/index.ts'
 import { sendToTerminal } from '../server/utils/sendText.ts'
 
@@ -51,8 +51,10 @@ test('hosts an agent without tmux', async () => {
     for (const mode of ['?2004h', '?1003h', '?1006h', '?25l']) {assert.ok(messages[0]?.includes(mode), mode)}
 
     assert.equal(currentId('agy', id), id)
-    host.id = 'session'
+    setSession(host, 'session')
     assert.equal(currentId('agy', id), 'session')
+    setSession(host, 'next')
+    assert.deepEqual([id, 'session', 'next', 'other'].map(value => currentId('agy', value)), ['next', 'next', 'next', 'other'])
     view.receive({ type: 'input', data: 'q' })
     for (let i = 0; i < 100 && hostedAgents('agy').length > 0; i++) {await sleep(50)}
     assert.deepEqual(hostedAgents('agy'), [])

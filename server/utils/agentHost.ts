@@ -12,6 +12,8 @@ export interface HostedAgent {
   kind: AgentKind
   /** Null until the agent has started a session. It may ask questions before that. */
   id: string | null
+  /** Sessions that the agent has left, such as with `/clear` */
+  previousIds: string[]
   cwd: string
   startedAt: number
   terminal: Terminal
@@ -48,9 +50,15 @@ export function pendingSummary ({ kind, id, cwd, startedAt, terminal }: HostedAg
   return { kind, id: id ?? pendingId(terminal.pid), title: basename(cwd) || cwd, cwd, status: 'unknown', updatedAt: startedAt }
 }
 
-/** Follows the id from before the agent had a session. */
+/** Notes that the agent has started a session, or has switched to another one. */
+export function setSession (agent: HostedAgent, id: string): void {
+  if (agent.id && agent.id !== id) {agent.previousIds.push(agent.id)}
+  agent.id = id
+}
+
+/** Follows the ids from before the agent had a session, and of sessions that it has left. */
 export function currentId (kind: string, id: string): string {
-  return hostedAgents(kind).find(agent => pendingId(agent.terminal.pid) === id)?.id ?? id
+  return hostedAgents(kind).find(agent => pendingId(agent.terminal.pid) === id || agent.previousIds.includes(id))?.id ?? id
 }
 
 const COMMANDS: Record<AgentKind, (id: string, resume: boolean) => string[]> = {
@@ -100,6 +108,6 @@ export async function hostAgent (kind: AgentKind, cwd: string, session?: string)
   // Only Claude lets others choose the id of a new session.
   const id = session ?? (kind === 'claude' ? randomUUID() : null)
   const terminal = createTerminal({ command, args: COMMANDS[kind](id ?? '', !!session), cwd, env }, () => hosted.delete(terminal.pid))
-  hosted.set(terminal.pid, { kind, id, cwd, startedAt: Date.now(), terminal })
+  hosted.set(terminal.pid, { kind, id, previousIds: [], cwd, startedAt: Date.now(), terminal })
   return id ?? pendingId(terminal.pid)
 }

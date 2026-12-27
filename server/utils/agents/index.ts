@@ -3,7 +3,7 @@ import type { Terminal } from '../terminal.ts'
 import type { Pane } from '../tmux.ts'
 import type { AgentProvider } from './common.ts'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { checkDirectory, checkInstalled, currentId, hostAgent, hostedAgents, pendingSummary, StartError } from '../agentHost.ts'
+import { checkDirectory, checkInstalled, currentId, hostAgent, hostedAgents, pendingSummary, setSession, StartError } from '../agentHost.ts'
 import { findRoot, gitAddWorktree, GitError, isBranchName } from '../git.ts'
 import { processStartTime } from '../proc.ts'
 import { findRepository } from '../repository.ts'
@@ -30,7 +30,7 @@ async function listKind (provider: AgentProvider): Promise<AgentSummary[]> {
     if (agents.some(({ id }) => id === host.id)) {return []}
     for (const { id } of agents) {
       if (await provider.screenProcess(id).catch(() => null) === host.terminal.pid) {
-        host.id = id
+        setSession(host, id)
         return []
       }
     }
@@ -75,7 +75,8 @@ export function limitEntry (entry: SessionEntry): SessionEntry {
 export async function findAgent (kind: string, id: string): Promise<AgentSummary | undefined> {
   const provider = findProvider(kind)
   const agents = provider ? await listKind(provider) : []
-  return agents.find(agent => agent.id === currentId(kind, id))
+  // A session that an agent has left can be open in another one.
+  return agents.find(agent => agent.id === id) ?? agents.find(agent => agent.id === currentId(kind, id))
 }
 
 type AgentScreen = { terminal: Terminal } | { pid: number, pane: Pane }
@@ -167,7 +168,8 @@ export async function startAgent (
   if (resume !== undefined && worktree !== undefined) {throw new StartError('failed')}
   const directory = await checkDirectory(cwd)
   const running = resume ? await findAgent(provider.kind, resume) : undefined
-  if (running) {
+  // Otherwise the agent has left this session.
+  if (running && running.id === resume) {
     const screen = await findAgentScreen(running)
     if (screen) {throw new StartError('running')}
     // Several terminals can show the same thread of Codex. The others would get into each other's way.

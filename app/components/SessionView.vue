@@ -256,6 +256,11 @@
   })
 
   const confirming = ref(false)
+  /** Keeps the pane of an ended agent open, to try again */
+  let resumeFailed = false
+  watch(data, () => {
+    resumeFailed = false
+  })
 
   function moveHere () {
     // Only Codex can show a session in several terminals.
@@ -268,11 +273,22 @@
     confirming.value = false
     if (!data.value) return
     const { kind, id, cwd } = data.value.agent
-    if (!await start({ kind, cwd, resume: id, takeover })) return
+    resumeFailed = !await start({ kind, cwd, resume: id, takeover })
+    if (resumeFailed) return
     screenVersion.value++
     tab.value = 'screen'
     refresh()
   }
+
+  // A single response can miss an agent whose state is just being written.
+  const MISSES_TO_CLOSE = 2
+  let misses = 0
+
+  // Every failed request brings a new error. Moving an agent here ends it for a moment.
+  watch(error, () => {
+    misses = ended.value && !starting.value ? misses + 1 : 0
+    if (misses >= MISSES_TO_CLOSE && !resumeFailed) emit('close')
+  })
 
   const pane = useTemplateRef('pane')
 
