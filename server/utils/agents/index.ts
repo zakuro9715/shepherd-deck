@@ -1,4 +1,4 @@
-import type { AgentKind, AgentListResponse, AgentStatus, AgentSummary, SessionEntry, SessionResponse } from '../../../shared/types/agent.ts'
+import type { AgentKind, AgentListResponse, AgentStatus, AgentSummary, EndFailure, SessionEntry, SessionResponse } from '../../../shared/types/agent.ts'
 import type { Terminal } from '../terminal.ts'
 import type { Pane } from '../tmux.ts'
 import type { AgentProvider } from './common.ts'
@@ -100,6 +100,36 @@ async function endProcess (pid: number): Promise<void> {
   while (await processStartTime(pid) === startTime) {
     if (Date.now() > deadline) {throw new StartError('running')}
     await sleep(100)
+  }
+}
+
+export class EndError extends Error {
+  readonly reason: EndFailure
+
+  constructor (reason: EndFailure, options?: ErrorOptions) {
+    super(`Could not end the agent: ${reason}`, options)
+    this.reason = reason
+  }
+}
+
+/** Ends an agent, wherever it runs. Its session can be resumed later. Only `force` ends one that may be at work. */
+export async function endAgent (kind: string, id: string, force: boolean): Promise<void> {
+  const agent = await findAgent(kind, id)
+  if (!agent) {return}
+  if (!force && agent.status !== 'idle') {throw new EndError('not-idle')}
+  try {
+    const host = hostedAgents(kind).find(host => pendingSummary(host).id === agent.id)
+    // Threads of Codex share a process, so this is the terminal that shows the thread.
+    const pid = host?.terminal.pid ?? await findProvider(kind)!.screenProcess(agent.id)
+    if (!pid) {throw new EndError('no-process')}
+    await endProcess(pid)
+  } catch (error) {
+    if (error instanceof EndError) {throw error}
+    // It can end by itself in the meantime.
+    if (error instanceof SendError && error.reason === 'not-running') {return}
+    if ((error as NodeJS.ErrnoException).code === 'ESRCH') {return}
+    console.error(`Failed to end a ${kind} agent`, error)
+    throw new EndError('failed', { cause: error })
   }
 }
 

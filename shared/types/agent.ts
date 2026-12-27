@@ -72,6 +72,13 @@ export type StartFailure =
   | 'worktree'
   | 'failed'
 
+export type EndFailure =
+  /** Ending the agent could interrupt it, so it has to be forced */
+  | 'not-idle'
+  /** It is unclear which process shows the agent */
+  | 'no-process'
+  | 'failed'
+
 export type SessionEntry = MessageEntry | ToolEntry
 
 export interface SessionResponse {

@@ -25,14 +25,15 @@
       <StartAgentDialog @started="emit('started', $event)" />
     </div>
 
-    <AgentListItem
-      v-for="agent in sortedAgents"
-      :key="agentKey(agent)"
-      :active="agentKey(agent) === selectedKey"
-      :agent="agent"
-      :open="openKeys.includes(agentKey(agent))"
-      @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
-    />
+    <AgentMenu v-for="agent in sortedAgents" :key="agentKey(agent)" v-slot="{ props: menu }" :agent="agent">
+      <AgentListItem
+        v-bind="menu"
+        :active="agentKey(agent) === selectedKey"
+        :agent="agent"
+        :open="openKeys.includes(agentKey(agent))"
+        @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
+      />
+    </AgentMenu>
   </v-list>
 </template>
 

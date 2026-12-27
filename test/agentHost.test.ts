@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { renamePane } from '../app/utils/panes.ts'
 import { agentEnvironment, closeHostedAgents, currentId, hostAgent, hostedAgents, StartError } from '../server/utils/agentHost.ts'
-import { startAgent } from '../server/utils/agents/index.ts'
+import { endAgent, startAgent } from '../server/utils/agents/index.ts'
 import { sendToTerminal } from '../server/utils/sendText.ts'
 
 // Echoes what it gets, asks for marked pastes and the mouse, and shows whether tmux is around.
@@ -64,6 +64,31 @@ test('hosts an agent without tmux', async () => {
     closeHostedAgents()
     Object.assign(process.env, { PATH, TMUX })
     if (TMUX === undefined) {delete process.env.TMUX}
+    await rm(directory, { recursive: true })
+  }
+})
+
+test('endAgent asks before it ends an agent that may be at work', async () => {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'agents-dashboard-')))
+  const { PATH } = process.env
+  try {
+    await writeFile(join(directory, 'agy'), PROGRAM)
+    await chmod(join(directory, 'agy'), 0o755)
+    process.env.PATH = `${directory}:${PATH}`
+
+    const id = await hostAgent('agy', directory)
+    await assert.rejects(endAgent('agy', id, false), { reason: 'not-idle' })
+    assert.equal(hostedAgents('agy').length, 1)
+
+    await endAgent('agy', id, true)
+    for (let i = 0; i < 100 && hostedAgents('agy').length > 0; i++) {await sleep(50)}
+    assert.deepEqual(hostedAgents('agy'), [])
+
+    await endAgent('agy', id, true)
+    await endAgent('sh', '1', true)
+  } finally {
+    closeHostedAgents()
+    process.env.PATH = PATH
     await rm(directory, { recursive: true })
   }
 })

@@ -31,39 +31,41 @@
         />
 
         <v-list v-if="expanded" class="d-flex pa-0 overflow-visible" lines="two" nav>
-          <AgentListItem
-            v-for="agent in members"
-            :key="agentKey(agent)"
-            :active="agentKey(agent) === selectedKey"
-            :agent="agent"
-            :aria-current="agentKey(agent) === selectedKey"
-            class="flex-0-0 ma-0"
-            :open="openKeys.includes(agentKey(agent))"
-            width="240"
-            @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
-          />
+          <AgentMenu v-for="agent in members" :key="agentKey(agent)" v-slot="{ props: menu }" :agent="agent">
+            <AgentListItem
+              v-bind="menu"
+              :active="agentKey(agent) === selectedKey"
+              :agent="agent"
+              :aria-current="agentKey(agent) === selectedKey"
+              class="flex-0-0 ma-0"
+              :open="openKeys.includes(agentKey(agent))"
+              width="240"
+              @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
+            />
+          </AgentMenu>
         </v-list>
 
         <div v-else class="d-flex">
-          <v-btn
-            v-for="agent in members"
-            :key="agentKey(agent)"
-            :active="agentKey(agent) === selectedKey || openKeys.includes(agentKey(agent))"
-            :aria-current="agentKey(agent) === selectedKey"
-            class="px-2"
-            :color="agentKey(agent) === selectedKey ? 'primary' : undefined"
-            :prepend-icon="AGENT_KINDS[agent.kind].icon"
-            size="small"
-            :title="`${agent.title}\n${agent.cwd}`"
-            variant="text"
-            @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
-          >
-            <v-sheet class="text-truncate" color="transparent" max-width="120">{{ agent.title }}</v-sheet>
+          <AgentMenu v-for="agent in members" :key="agentKey(agent)" v-slot="{ props: menu }" :agent="agent">
+            <v-btn
+              v-bind="menu"
+              :active="agentKey(agent) === selectedKey || openKeys.includes(agentKey(agent))"
+              :aria-current="agentKey(agent) === selectedKey"
+              class="px-2"
+              :color="agentKey(agent) === selectedKey ? 'primary' : undefined"
+              :prepend-icon="AGENT_KINDS[agent.kind].icon"
+              size="small"
+              :title="`${agent.title}\n${agent.cwd}`"
+              variant="text"
+              @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
+            >
+              <v-sheet class="text-truncate" color="transparent" max-width="120">{{ agent.title }}</v-sheet>
 
-            <template #append>
-              <AgentStatusChip icon-only :status="agent.status" />
-            </template>
-          </v-btn>
+              <template #append>
+                <AgentStatusChip icon-only :status="agent.status" />
+              </template>
+            </v-btn>
+          </AgentMenu>
         </div>
       </section>
     </v-slide-group>
