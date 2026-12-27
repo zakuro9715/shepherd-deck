@@ -23,12 +23,6 @@ export async function processStartDate (pid: number): Promise<number> {
   return Date.now() - uptime() * 1000 + Number(await processStartTime(pid) ?? 0) * 10
 }
 
-/** Whether the process receives the input of its terminal, rather than being suspended behind another one. */
-export async function isForeground (pid: number): Promise<boolean> {
-  const fields = await statFields(pid)
-  return !!fields && fields[2] === fields[5]
-}
-
 export interface OpenFile {
   pid: number
   path: string

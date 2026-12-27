@@ -1,4 +1,4 @@
-import type { AgentKind, AgentListResponse, AgentStatus, AgentSummary, EndFailure, SessionEntry, SessionResponse } from '../../../shared/types/agent.ts'
+import type { AgentKind, AgentListResponse, AgentStatus, AgentSummary, EndFailure } from '../../../shared/types/agent.ts'
 import type { Terminal } from '../terminal.ts'
 import type { Pane } from '../tmux.ts'
 import type { AgentProvider } from './common.ts'
@@ -7,13 +7,10 @@ import { checkDirectory, checkInstalled, currentId, hostAgent, hostedAgents, pen
 import { findRoot, gitAddWorktree, GitError, isBranchName } from '../git.ts'
 import { processStartTime } from '../proc.ts'
 import { findRepository } from '../repository.ts'
-import { sendToTerminal } from '../sendText.ts'
-import { commandEntries, mergeCommands, runCommand } from '../shell.ts'
 import { paneOf } from '../tmux.ts'
 import { agyProvider } from './agy.ts'
 import { claudeProvider } from './claude.ts'
 import { codexProvider } from './codex.ts'
-import { SendError } from './common.ts'
 
 const providers = [claudeProvider, codexProvider, agyProvider]
 const findProvider = (kind: unknown) => providers.find(provider => provider.kind === kind)
@@ -40,9 +37,6 @@ async function listKind (provider: AgentProvider): Promise<AgentSummary[]> {
 }
 
 const STATUS_ORDER: AgentStatus[] = ['busy', 'waiting', 'idle', 'unknown']
-const MAX_ENTRIES = 200
-const MAX_TEXT_LENGTH = 20_000
-const MAX_SENT_LENGTH = 20_000
 
 export async function listAgents (): Promise<AgentListResponse> {
   const response: AgentListResponse = { agents: [], errors: [] }
@@ -59,17 +53,6 @@ export async function listAgents (): Promise<AgentListResponse> {
   response.agents.sort((a, b) =>
     STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || b.updatedAt - a.updatedAt)
   return response
-}
-
-export function limitEntry (entry: SessionEntry): SessionEntry {
-  if (entry.type === 'message') {return entry}
-  return {
-    ...entry,
-    input: entry.input.slice(0, MAX_TEXT_LENGTH),
-    output: entry.output?.slice(0, MAX_TEXT_LENGTH),
-    inputTruncated: entry.input.length > MAX_TEXT_LENGTH,
-    outputTruncated: (entry.output?.length ?? 0) > MAX_TEXT_LENGTH,
-  }
 }
 
 export async function findAgent (kind: string, id: string): Promise<AgentSummary | undefined> {
@@ -122,12 +105,14 @@ export async function endAgent (kind: string, id: string, force: boolean): Promi
     const host = hostedAgents(kind).find(host => pendingSummary(host).id === agent.id)
     // Threads of Codex share a process, so this is the terminal that shows the thread.
     const pid = host?.terminal.pid ?? await findProvider(kind)!.screenProcess(agent.id)
-    if (!pid) {throw new EndError('no-process')}
+    if (!pid) {
+      // It can end by itself in the meantime.
+      if (!await findAgent(kind, id)) {return}
+      throw new EndError('no-process')
+    }
     await endProcess(pid)
   } catch (error) {
     if (error instanceof EndError) {throw error}
-    // It can end by itself in the meantime.
-    if (error instanceof SendError && error.reason === 'not-running') {return}
     if ((error as NodeJS.ErrnoException).code === 'ESRCH') {return}
     console.error(`Failed to end a ${kind} agent`, error)
     throw new EndError('failed', { cause: error })
@@ -181,50 +166,4 @@ export async function startAgent (
   }
   const target = worktree === undefined ? directory : await createWorktree(provider.kind, directory, worktree, location)
   return { kind: provider.kind, id: await hostAgent(provider.kind, target, resume) }
-}
-
-/** Returns null unless the agent is running, so ids from requests never reach the file system. */
-export async function readAgentSession (kind: string, id: string): Promise<SessionResponse | null> {
-  const agent = await findAgent(kind, id)
-  if (!agent) {return null}
-  const entries = mergeCommands(await findProvider(kind)!.read(agent.id), commandEntries(`${kind}:${agent.id}`))
-  return {
-    agent,
-    entries: entries.slice(-MAX_ENTRIES).map(entry => limitEntry(entry)),
-    omitted: Math.max(0, entries.length - MAX_ENTRIES),
-  }
-}
-
-/** Returns the text to send, without trailing blanks. Control characters could act as keys in a terminal. */
-export function sendableText (text: unknown): string {
-  const value = typeof text === 'string' ? text.replace(/\r\n?/g, '\n').trim() : ''
-  // eslint-disable-next-line no-control-regex
-  if (!value || value.length > MAX_SENT_LENGTH || /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/.test(value)) {
-    throw new SendError('invalid-text')
-  }
-  return value
-}
-
-/**
- * Sends a message. Text that starts with `!` runs as a shell command in the agent's directory instead. The agent
- * does not take part in that, so it also works while the agent is busy or waiting.
- */
-export async function sendToAgent (kind: string, id: string, text: unknown): Promise<void> {
-  const value = sendableText(text)
-  const command = value.startsWith('!') ? sendableText(value.slice(1)) : null
-  const agent = await findAgent(kind, id)
-  if (!agent) {throw new SendError('not-running')}
-  if (command === null && agent.status === 'waiting') {throw new SendError('waiting')}
-  try {
-    if (command !== null) {
-      await runCommand(`${kind}:${agent.id}`, agent.cwd, command)
-      return
-    }
-    const host = hostedAgents(kind).find(host => pendingSummary(host).id === agent.id)
-    await (host ? sendToTerminal(host.terminal.pid, value) : findProvider(kind)!.send(agent.id, value))
-  } catch (error) {
-    if (error instanceof SendError) {throw error}
-    console.error(`Failed to send to a ${kind} agent`, error)
-    throw new SendError('failed', { cause: error })
-  }
 }

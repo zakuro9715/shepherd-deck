@@ -7,7 +7,6 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { renamePane } from '../app/utils/panes.ts'
 import { agentEnvironment, closeHostedAgents, currentId, hostAgent, hostedAgents, setSession, StartError } from '../server/utils/agentHost.ts'
 import { endAgent, startAgent } from '../server/utils/agents/index.ts'
-import { sendToTerminal } from '../server/utils/sendText.ts'
 
 // Echoes what it gets, asks for marked pastes and the mouse, and shows whether tmux is around.
 const PROGRAM = String.raw`#!/usr/bin/env node
@@ -40,9 +39,12 @@ test('hosts an agent without tmux', async () => {
     await shows('[[],null]')
     assert.equal(terminal.title(), 'my title')
 
-    await sendToTerminal(terminal.pid, 'line 1\nand a second line that is longer')
+    const typing = terminal.attach(() => {})
+    typing.receive({ type: 'paste', data: 'line 1\nand a second line that is longer' })
     await shows(String.raw`got "\u001b[200~line 1\nand a second line that is longer\u001b[201~"`)
+    typing.receive({ type: 'input', data: '\r' })
     await shows(String.raw`got "\r"`)
+    typing.detach()
 
     // A viewer that joins later gets the modes of the program too.
     const messages: string[] = []
