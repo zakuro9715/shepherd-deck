@@ -14,7 +14,7 @@ export function usePanes () {
   function update (next: Panes) {
     const { keys, active } = current()
     if (next.active === active && next.keys.join(',') === keys.join(',')) {return}
-    router.replace({
+    return router.replace({
       query: { ...router.currentRoute.value.query, agent: next.keys, active: next.active > 0 ? String(next.active) : undefined },
     })
   }

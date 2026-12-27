@@ -9,6 +9,10 @@
         <UsageSummary />
         <AgentStatusSummary v-if="data" :agents="data.agents" />
 
+        <SettingsDialog>
+          <ShortcutSettings />
+        </SettingsDialog>
+
         <v-btn
           :aria-label="t('toggleTheme')"
           icon="mdi-theme-light-dark"
@@ -24,6 +28,7 @@
       :open-keys="openKeys"
       :selected-key="selectedKey"
       @select="select"
+      @select-shortcut="selectShortcut"
       @toggle-all="toggleAll"
     />
 
@@ -37,6 +42,15 @@
   const listOpen = useAgentListOpen()
   const { data } = provideAgents()
   const { selectedKey, openKeys, select, toggleAll } = usePanes()
+
+  async function selectShortcut (key: string) {
+    const focused = document.activeElement
+    await select(key)
+    await nextTick()
+
+    if (selectedKey.value !== key || (document.activeElement !== focused && document.activeElement !== document.body)) return
+    document.querySelector<HTMLElement>(`[data-session-key="${CSS.escape(key)}"]`)?.focus()
+  }
 
   const { t } = useI18n({ useScope: 'local' })
 </script>

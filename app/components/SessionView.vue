@@ -5,9 +5,10 @@
     border="e"
     class="d-flex flex-column"
     color="background"
+    :data-session-key="sessionKey"
     tabindex="-1"
     tag="section"
-    @keydown.tab.capture="nextTab"
+    @keydown.capture="nextTab"
   >
     <v-list-item
       :active="active"
@@ -221,9 +222,10 @@
   ] as const
   const tab = ref<(typeof tabs)[number]['value']>(isNew ? 'screen' : 'conversation')
   const tabList = useTemplateRef('tabList')
+  const { shortcut } = useSessionShortcut('sessionTabShortcut')
 
   async function nextTab (event: KeyboardEvent) {
-    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.defaultPrevented || !shortcut.value || sessionShortcutKey(event) !== shortcut.value) return
     event.preventDefault()
     event.stopPropagation()
 

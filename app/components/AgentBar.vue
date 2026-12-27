@@ -87,7 +87,7 @@
     openKeys: string[]
     selectedKey: string | null
   }>()
-  const emit = defineEmits<{ select: [key: string, newPane: boolean], 'toggle-all': [keys: string[]] }>()
+  const emit = defineEmits<{ select: [key: string, newPane: boolean], 'toggle-all': [keys: string[]], 'select-shortcut': [key: string] }>()
 
   // Narrow screens show one session at a time.
   const { mobile } = useDisplay()
@@ -96,6 +96,25 @@
     [...Map.groupBy(sortByDirectory(props.agents), agent => agent.repository)]
       .map(([repository, agents]) => ({ repository, agents }))
       .toSorted((a, b) => a.repository.localeCompare(b.repository)))
+
+  const { shortcut } = useSessionShortcut('nextSessionShortcut')
+
+  function selectNext (event: KeyboardEvent) {
+    if (event.defaultPrevented || !shortcut.value || sessionShortcutKey(event) !== shortcut.value) return
+    if (event.target instanceof Element && event.target.closest('.v-overlay--active')) return
+
+    const members = groups.value.find(group => group.agents.some(agent => agentKey(agent) === props.selectedKey))?.agents
+    if (!members || members.length < 2) return
+
+    const current = members.findIndex(agent => agentKey(agent) === props.selectedKey)
+    const next = members[(current + 1) % members.length]!
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat) emit('select-shortcut', agentKey(next))
+  }
+
+  onMounted(() => window.addEventListener('keydown', selectNext, true))
+  onBeforeUnmount(() => window.removeEventListener('keydown', selectNext, true))
 
   // A cookie, so that the server already renders the right height.
   const expanded = useCookie<boolean>('agentBarExpanded', { default: () => false, maxAge: 365 * 24 * 60 * 60, sameSite: 'strict' })
