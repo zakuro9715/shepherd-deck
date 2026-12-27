@@ -140,6 +140,7 @@
         v-else-if="kind === 'screen'"
         v-show="tab === id"
         :key="screenVersion"
+        :autofocus="active || !closable"
         class="flex-1-1-0"
         :session-key="sessionKey"
         :visible="tab === id"
@@ -149,6 +150,7 @@
       <TerminalView
         v-else-if="kind === 'terminal'"
         v-show="tab === id"
+        :autofocus="active || !closable"
         class="flex-1-1-0"
         :session-key="sessionKey"
         :shell="id"
@@ -213,7 +215,8 @@
     git: 'mdi-source-branch',
   }
   const { tabs, add: addTab, remove: removeTab, move: moveTabs } = useSessionTabs(() => props.sessionKey)
-  const tab = ref<string>(isNew ? 'screen' : 'conversation')
+  const { initialTab } = useInitialTab()
+  const tab = ref<string>(isNew ? 'screen' : initialTab.value)
   const tabName = ({ kind, number }: SessionTab) => number > 1 ? `${t(kind)} ${number}` : t(kind)
 
   const tabList = useTemplateRef('tabList')

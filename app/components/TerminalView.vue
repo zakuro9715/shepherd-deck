@@ -26,6 +26,8 @@
     /** Tells the shells of a session apart */
     shell: string
     visible: boolean
+    /** Whether to take the focus when the terminal is ready. Several panes can open at once. */
+    autofocus: boolean
   }>()
 
   const container = useTemplateRef('container')
@@ -70,7 +72,8 @@
     fit()
     resizeObserver = new ResizeObserver(fit)
     resizeObserver.observe(container.value!)
-    open()
+    connect()
+    if (props.autofocus && props.visible) terminal()?.focus()
   })
 
   onBeforeUnmount(() => resizeObserver?.disconnect())
