@@ -32,6 +32,7 @@
               :agent="agent"
               :aria-current="agentKey(agent) === selectedKey"
               class="flex-0-0 ma-0"
+              :detailed="detailed"
               :open="openKeys.includes(agentKey(agent))"
               width="240"
               @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
@@ -63,6 +64,9 @@
         </div>
       </section>
     </nav>
+
+    <!-- Without the details there are no tiles. -->
+    <ExpandTilesButton v-if="expanded" />
 
     <v-btn
       :aria-expanded="expanded"
@@ -96,6 +100,8 @@
   // A cookie, so that the server already renders the right height.
   const expanded = useCookie<boolean>('agentBarExpanded', { default: () => false, maxAge: 365 * 24 * 60 * 60, sameSite: 'strict' })
 
+  const { detailed } = useDetailedTiles()
+
   const group = useTemplateRef('group')
 
   function showSelected () {
@@ -103,7 +109,7 @@
   }
 
   onMounted(showSelected)
-  watch([() => props.selectedKey, expanded], showSelected, { flush: 'post' })
+  watch([() => props.selectedKey, expanded, detailed], showSelected, { flush: 'post' })
 
   const { t } = useI18n({ useScope: 'local' })
 </script>

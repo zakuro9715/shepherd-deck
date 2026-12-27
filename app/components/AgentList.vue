@@ -22,6 +22,7 @@
   <v-list :aria-label="t('runningAgents')" lines="two" nav>
     <div class="d-flex align-center">
       <v-list-subheader class="flex-1-1-0">{{ t('runningAgents') }} {{ agents?.length }}</v-list-subheader>
+      <ExpandTilesButton />
       <StartAgentDialog @started="emit('started', $event)" />
     </div>
 
@@ -30,6 +31,7 @@
         v-bind="menu"
         :active="agentKey(agent) === selectedKey"
         :agent="agent"
+        :detailed="detailed"
         :open="openKeys.includes(agentKey(agent))"
         @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
       />
@@ -49,6 +51,8 @@
   const emit = defineEmits<{ select: [key: string, newPane: boolean], started: [key: string] }>()
 
   const { t } = useI18n({ useScope: 'local' })
+
+  const { detailed } = useDetailedTiles()
 
   const sortedAgents = computed(() => sortByDirectory(props.agents ?? []))
 </script>

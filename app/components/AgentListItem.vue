@@ -1,16 +1,44 @@
 <template>
-  <v-list-item :active="active || open" :color="active ? 'primary' : undefined" :title="agent.title">
-    <AgentPath :path="agent.cwd" />
+  <v-list-item :active="active || open" :color="active ? 'primary' : undefined" :density="detailed ? 'default' : 'compact'">
+    <template v-if="detailed">
+      <v-list-item-title>{{ agent.title }}</v-list-item-title>
+      <AgentPath :path="agent.cwd" />
 
-    <v-list-item-subtitle class="d-flex align-center ga-2 opacity-100 overflow-visible text-no-wrap">
-      <v-icon class="text-medium-emphasis" :icon="AGENT_KINDS[agent.kind].icon" size="13" />
-      <span class="text-medium-emphasis">{{ AGENT_KINDS[agent.kind].label }}</span>
-      <AgentStatusChip class="ms-auto" size="x-small" :status="agent.status" />
+      <v-list-item-subtitle class="d-flex align-center ga-2 opacity-100 overflow-visible text-no-wrap">
+        <v-icon class="text-medium-emphasis" :icon="AGENT_KINDS[agent.kind].icon" size="13" />
+        <span class="text-medium-emphasis">{{ AGENT_KINDS[agent.kind].label }}</span>
+        <AgentStatusChip class="ms-auto" size="x-small" :status="agent.status" />
 
-      <time v-if="agent.updatedAt" class="text-medium-emphasis" :title="new Date(agent.updatedAt).toLocaleString(locale)">
-        {{ formatTime(agent.updatedAt) }}
-      </time>
-    </v-list-item-subtitle>
+        <time v-if="agent.updatedAt" class="text-medium-emphasis" :title="new Date(agent.updatedAt).toLocaleString(locale)">
+          {{ formatTime(agent.updatedAt) }}
+        </time>
+      </v-list-item-subtitle>
+    </template>
+
+    <template v-else>
+      <v-list-item-title class="d-flex align-center ga-2">
+        <v-icon
+          :aria-hidden="false"
+          :aria-label="AGENT_KINDS[agent.kind].label"
+          class="text-medium-emphasis"
+          :icon="AGENT_KINDS[agent.kind].icon"
+          role="img"
+          size="13"
+          :title="AGENT_KINDS[agent.kind].label"
+        />
+
+        <span class="flex-1-1-0 text-truncate" :title="agent.title">{{ agent.title }}</span>
+        <AgentStatusChip icon-only size="16" :status="agent.status" />
+      </v-list-item-title>
+
+      <div class="d-flex align-center ga-2">
+        <AgentPath class="flex-1-1-0" :path="agent.cwd" />
+
+        <time v-if="agent.updatedAt" class="text-body-small text-medium-emphasis" :title="new Date(agent.updatedAt).toLocaleString(locale)">
+          {{ formatTime(agent.updatedAt) }}
+        </time>
+      </div>
+    </template>
   </v-list-item>
 </template>
 
@@ -18,6 +46,8 @@
   defineProps<{
     agent: AgentSummary
     active: boolean
+    /** Uses three lines instead of two */
+    detailed: boolean
     /** Marks agents that are shown when there are several panes */
     open: boolean
   }>()
