@@ -5,7 +5,9 @@
     border="e"
     class="d-flex flex-column"
     color="background"
+    tabindex="-1"
     tag="section"
+    @keydown.tab.capture="nextTab"
   >
     <v-list-item
       :active="active"
@@ -65,16 +67,21 @@
     </v-list-item>
 
     <v-tabs
+      ref="tabList"
       v-model="tab"
       border="b"
       class="flex-0-0"
       color="primary"
       density="compact"
     >
-      <v-tab prepend-icon="mdi-message-outline" size="small" :text="t('conversation')" value="conversation" />
-      <v-tab prepend-icon="mdi-monitor" size="small" :text="t('screen')" value="screen" />
-      <v-tab prepend-icon="mdi-console" size="small" :text="t('terminal')" value="terminal" />
-      <v-tab prepend-icon="mdi-source-branch" size="small" text="Git" value="git" />
+      <v-tab
+        v-for="item in tabs"
+        :key="item.value"
+        :prepend-icon="item.icon"
+        size="small"
+        :text="item.value === 'git' ? 'Git' : t(item.value)"
+        :value="item.value"
+      />
     </v-tabs>
 
     <!-- These stay mounted once they were opened, so that switching tabs keeps their content. -->
@@ -206,7 +213,30 @@
 
   const { started, starting, failure, start } = useStartAgent()
   const isNew = started.value.includes(props.sessionKey)
-  const tab = ref<'conversation' | 'screen' | 'terminal' | 'git'>(isNew ? 'screen' : 'conversation')
+  const tabs = [
+    { value: 'conversation', icon: 'mdi-message-outline' },
+    { value: 'screen', icon: 'mdi-monitor' },
+    { value: 'terminal', icon: 'mdi-console' },
+    { value: 'git', icon: 'mdi-source-branch' },
+  ] as const
+  const tab = ref<(typeof tabs)[number]['value']>(isNew ? 'screen' : 'conversation')
+  const tabList = useTemplateRef('tabList')
+
+  async function nextTab (event: KeyboardEvent) {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    event.preventDefault()
+    event.stopPropagation()
+
+    const next = tabs[(tabs.findIndex(item => item.value === tab.value) + 1) % tabs.length]!
+    tab.value = next.value
+    await nextTick()
+
+    const list = tabList.value?.$el as HTMLElement | undefined
+    if (tab.value === next.value && (document.activeElement === event.target || document.activeElement === document.body)) {
+      list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
+    }
+  }
+
   const screenOpened = ref(isNew)
   const screenVersion = ref(0)
   const terminalOpened = ref(false)
