@@ -1,4 +1,5 @@
-# agents-dashboard
+# Muxdeck
 
-Display your agents' status in a web-dashboard.
+Muxdeck is tmux frontend web app inspired by tweetdeck.
+
 
