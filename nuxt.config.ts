@@ -14,6 +14,12 @@ export default defineNuxtConfig({
   // The API serves local agent conversations, so keep it off other network interfaces.
   devServer: { host: '127.0.0.1' },
 
+  vite: {
+    server: {
+      allowedHosts: 'shepherd.loca.lt',
+    },
+  },
+
   // ssr: false,
   modules: ['@nuxt/fonts', 'vuetify-nuxt-module', '@nuxt/eslint', '@nuxtjs/i18n'],
 
