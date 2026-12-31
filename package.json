@@ -5,6 +5,7 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "PORT=8888 nuxt dev",
+    "dev:watch": "pm2 start pnpm --interpreter none --no-daemon --name dev -- run dev",
     "generate": "nuxt generate",
     "preview": "HOST=127.0.0.1 PORT=8888 nuxt preview",
     "postinstall": "nuxt prepare",
