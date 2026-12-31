@@ -1,6 +1,6 @@
-# Muxdeck
+# Shepherd-deck
 
-Muxdeck is tmux frontend web app inspired by tweetdeck.
+# Shepherd-deck is enhanced tmux web frontend inspired by tweetdeck.
 
 ## Setup
 
