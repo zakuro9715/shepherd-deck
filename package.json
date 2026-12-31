@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
+    "tunnel": "lt --subdomain=muxdeck --port 3000",
     "dev": "nuxt dev",
     "dev:watch": "pm2 start pnpm --interpreter none --no-daemon --name dev -- run dev",
     "generate": "nuxt generate",
@@ -22,6 +23,7 @@
     "@xterm/addon-unicode11": "0.9.0",
     "@xterm/headless": "6.0.0",
     "@xterm/xterm": "^6.0.0",
+    "localtunnel": "^2.0.2",
     "markdown-it": "^15.2.0",
     "nuxt": "^4.4.2",
     "vue": "^3.5.30",
