@@ -8,26 +8,19 @@
 
 ## Access from other devices
 
-`pnpm tunnel` makes the dashboard available to the devices of your [Tailscale](https://tailscale.com) network while it
-runs at `PORT` (8888). It prints the URL once the dashboard is ready. Set a password in `.env.tunnel`, which Git ignores,
-or in the environment:
-
-```sh
-TUNNEL_PASSWORD=...
-```
-
-If `.env.tunnel` exists, `pnpm dev` starts the tunnel too and stops it at the end.
+If [Tailscale](https://tailscale.com) is installed, `pnpm dev` also makes the dashboard available to your other devices
+in its network, and prints the URL once the dashboard is ready. `pnpm tunnel` does only that, for a dashboard that
+already runs at `PORT` (8888).
 
 Tailscale needs this once:
 
 - Let your user change what it serves: `sudo tailscale set --operator=$USER`
-- Enable Serve for the network, at the link that `pnpm tunnel` prints.
+- Enable Serve for the network, at the link that the tunnel prints.
 
-Everything that goes through the tunnel needs the password, including the source that the development server serves.
-Anyone who has it can run commands on this machine. Logins last for 7 days or until the tunnel stops. After 10 failed
-attempts within a minute, nobody can log in until the minute is over.
+There is no password. All devices that are logged in to the same Tailscale account as this machine have access and can
+run commands on it. Devices of other users and tagged devices do not.
 
-Do not serve the port of the dashboard directly, since it would skip the password.
+Do not serve the port of the dashboard in another way, since it would skip this check.
 
 ## Configuration
 

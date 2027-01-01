@@ -1,18 +1,29 @@
 #!/usr/bin/env node
 import type { AddressInfo } from 'node:net'
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { createAuthProxy } from './authProxy.ts'
+import { promisify } from 'node:util'
+import { createTunnelProxy } from './tunnelProxy.ts'
 
-const password = process.env.TUNNEL_PASSWORD
-if (!password) {
-  console.error('Set TUNNEL_PASSWORD in the environment or in .env.tunnel.')
-  process.exit(1)
+interface TailscaleStatus {
+  Self: { DNSName: string, UserID: number }
+  User: Record<string, { LoginName: string }>
 }
 
+async function readStatus (): Promise<TailscaleStatus> {
+  try {
+    const { stdout } = await promisify(execFile)('tailscale', ['status', '--json'])
+    return JSON.parse(stdout)
+  } catch (error) {
+    console.error('The tunnel needs Tailscale:', (error as Error).message)
+    process.exit(1)
+  }
+}
+
+const { Self: self, User: users } = await readStatus()
 const port = Number(process.env.PORT || 8888)
-const proxy = createAuthProxy(password, port)
+const proxy = createTunnelProxy({ host: self.DNSName.replace(/\.$/, ''), login: users[self.UserID]!.LoginName, port })
 proxy.listen(0, '127.0.0.1')
 await once(proxy, 'listening')
 

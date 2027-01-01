@@ -5,7 +5,7 @@
   "scripts": {
     "build": "nuxt build",
     "generate": "nuxt generate",
-    "tunnel": "node --env-file-if-exists=.env.tunnel scripts/tunnel.ts",
+    "tunnel": "node scripts/tunnel.ts",
     "dev": "sh scripts/dev.sh",
     "preview": "PORT=${PORT:-8888} nuxt preview",
     "postinstall": "nuxt prepare",
