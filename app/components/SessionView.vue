@@ -148,12 +148,13 @@
       />
 
       <TerminalView
-        v-else-if="kind === 'terminal'"
+        v-else-if="kind === 'terminal' || kind === 'tmux'"
         v-show="tab === id"
         :autofocus="active || !closable"
         class="flex-1-1-0"
         :session-key="sessionKey"
         :shell="id"
+        :tmux="kind === 'tmux'"
         :visible="tab === id"
       />
 
@@ -212,6 +213,7 @@
     conversation: 'mdi-message-outline',
     screen: 'mdi-monitor',
     terminal: 'mdi-console',
+    tmux: 'mdi-view-quilt-outline',
     git: 'mdi-source-branch',
   }
   const { tabs, add: addTab, remove: removeTab, move: moveTabs } = useSessionTabs(() => props.sessionKey)
@@ -248,8 +250,8 @@
     if (tab.value === id) tab.value = tabs.value[tabs.value.findIndex(item => item.id === id) - 1]!.id
     opened.delete(id)
     removeTab(id)
-    // Its shell would keep running without a way back to it.
-    if (kind === 'terminal') $fetch(`${agentUrl(props.sessionKey)}/shells/${id}`, { method: 'DELETE' }).catch(() => {})
+    // Its shell would keep running without a way back to it. For tmux, this only detaches from the session.
+    if (kind === 'terminal' || kind === 'tmux') $fetch(`${agentUrl(props.sessionKey)}/shells/${id}`, { method: 'DELETE' }).catch(() => {})
   }
 
   // Agents get their id with their first session. Before that, they are known by their process.
@@ -314,6 +316,7 @@ ja:
   conversation: 会話
   screen: エージェント
   terminal: ターミナル
+  tmux: tmux
   git: Git
   addTab: タブを追加
   closeTab: '{name} を閉じる'
@@ -330,6 +333,7 @@ en:
   conversation: Conversation
   screen: Agent
   terminal: Terminal
+  tmux: tmux
   git: Git
   addTab: Add tab
   closeTab: 'Close {name}'

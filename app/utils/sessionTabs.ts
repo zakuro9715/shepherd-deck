@@ -1,4 +1,4 @@
-export const TAB_KINDS = ['conversation', 'screen', 'terminal', 'git'] as const
+export const TAB_KINDS = ['conversation', 'screen', 'terminal', 'tmux', 'git'] as const
 export type TabKind = typeof TAB_KINDS[number]
 
 export interface SessionTab {

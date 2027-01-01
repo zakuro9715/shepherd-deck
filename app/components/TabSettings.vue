@@ -25,6 +25,7 @@ ja:
   conversation: 会話
   screen: エージェント
   terminal: ターミナル
+  tmux: tmux
   git: Git
 en:
   initialTab: Initial tab
@@ -32,5 +33,6 @@ en:
   conversation: Conversation
   screen: Agent
   terminal: Terminal
+  tmux: tmux
   git: Git
 </i18n>

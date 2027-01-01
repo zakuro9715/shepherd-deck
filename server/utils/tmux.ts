@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { readFile, readlink } from 'node:fs/promises'
+import { basename } from 'node:path'
 import { SendError } from './agents/common.ts'
 import { isForeground } from './proc.ts'
 import { pastedText } from './shell.ts'
@@ -64,4 +65,16 @@ export async function pasteIntoPane ({ socket, id }: Pick<Pane, 'socket' | 'id'>
   const buffer = `agents-dashboard-${randomUUID()}`
   await tmux(socket, ['load-buffer', '-b', buffer, '-'], pastedText(text))
   await tmux(socket, ['paste-buffer', '-p', '-r', '-d', '-b', buffer, '-t', id])
+}
+
+/**
+ * Command that attaches to the tmux session of an agent. Agents outside of tmux get a session for their directory,
+ * which is created when needed and outlives the server.
+ */
+export function tmuxCommand (cwd: string, pane: Pick<Pane, 'socket' | 'session'> | null): { command: string, args: string[] } {
+  if (pane) {return { command: 'tmux', args: ['-S', pane.socket, '-u', 'attach-session', '-t', pane.session] }}
+  // Directories can share their name, and tmux does not allow every character.
+  const hash = createHash('sha256').update(cwd).digest('hex').slice(0, 6)
+  const name = `shepherd-${basename(cwd).replace(/[^\w-]/g, '_')}-${hash}`
+  return { command: 'tmux', args: ['-u', 'new-session', '-A', '-s', name, '-c', cwd] }
 }

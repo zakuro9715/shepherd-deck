@@ -4,7 +4,7 @@
       v-if="state !== 'open'"
       class="flex-0-0"
       density="compact"
-      :text="t(state)"
+      :text="t(tmux && state === 'exited' ? 'detached' : state)"
       tile
       :type="state === 'exited' ? 'info' : 'error'"
       variant="tonal"
@@ -25,6 +25,8 @@
     sessionKey: string
     /** Tells the shells of a session apart */
     shell: string
+    /** Shows tmux instead of a plain shell */
+    tmux: boolean
     visible: boolean
     /** Whether to take the focus when the terminal is ready. Several panes can open at once. */
     autofocus: boolean
@@ -34,7 +36,7 @@
   let resizeObserver: ResizeObserver | undefined
 
   const { state, connect, send } = useTerminalSocket(
-    () => `/api/terminal?agent=${encodeURIComponent(props.sessionKey)}&shell=${encodeURIComponent(props.shell)}`,
+    () => `/api/terminal?agent=${encodeURIComponent(props.sessionKey)}&shell=${encodeURIComponent(props.shell)}${props.tmux ? '&view=tmux' : ''}`,
     message => {
       if (message.type === 'output') {
         terminal()?.write(message.data, () => send({ type: 'ack', length: message.data.length }))
@@ -91,6 +93,7 @@
 <i18n lang="yaml">
 ja:
   exited: シェルが終了しました
+  detached: tmux との接続が終了しました
   not-running: このエージェントは終了しているため、ターミナルを開けません
   no-terminal: ターミナルを開けませんでした
   failed: ターミナルを開けませんでした
@@ -98,6 +101,7 @@ ja:
   reopen: 開き直す
 en:
   exited: The shell has exited
+  detached: Disconnected from tmux
   not-running: Cannot open a terminal, because this agent has ended
   no-terminal: Could not open a terminal
   failed: Could not open a terminal

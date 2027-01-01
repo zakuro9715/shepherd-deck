@@ -4,6 +4,7 @@ import { findAgent, findAgentScreen } from '../utils/agents/index.ts'
 import { viewAgentScreen } from '../utils/agentScreen.ts'
 import { isLocalRequest } from '../utils/localRequest.ts'
 import { closeShells, viewShell } from '../utils/terminal.ts'
+import { tmuxCommand } from '../utils/tmux.ts'
 
 const views = new Map<string, { agent: string, view: TerminalView }>()
 
@@ -33,7 +34,10 @@ export default defineWebSocketHandler({
         return
       }
       const ofAgent = query.get('view') === 'agent'
-      const screen = ofAgent ? await findAgentScreen(running) : null
+      const ofTmux = query.get('view') === 'tmux'
+      const found = ofAgent || ofTmux ? await findAgentScreen(running) : null
+      const screen = ofAgent ? found : null
+      const program = ofTmux ? tmuxCommand(running.cwd, found && 'pane' in found ? found.pane : null) : undefined
       if (ofAgent && !screen) {
         send({ type: 'no-terminal' })
         return
@@ -42,7 +46,7 @@ export default defineWebSocketHandler({
       if (peer.websocket.readyState !== 1) {return}
       let view: TerminalView
       if (!screen) {
-        view = viewShell(agent, query.get('shell') ?? '', running.cwd, send)
+        view = viewShell(agent, query.get('shell') ?? '', running.cwd, send, program)
       } else if ('terminal' in screen) {
         view = screen.terminal.attach(send)
       } else {
