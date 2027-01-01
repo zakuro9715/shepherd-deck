@@ -7,7 +7,10 @@
 
       <template #append>
         <UsageSummary />
-        <AgentStatusSummary v-if="data" :agents="data.agents" />
+        <!-- Narrow screens have no room for it, and the bar with the agents shows their status too. -->
+        <AgentStatusSummary v-if="data && !xs" :agents="data.agents" />
+
+        <StartAgentDialog size="default" @started="select($event)" />
 
         <SettingsDialog>
           <LanguageSettings />
@@ -55,6 +58,7 @@
     ],
   })
 
+  const { xs } = useDisplay()
   const listOpen = useAgentListOpen()
   const { data } = provideAgents()
   const { selectedKey, openKeys, select, toggleAll } = usePanes()

@@ -5,7 +5,7 @@
         v-bind="activator"
         :aria-label="t('title')"
         icon="mdi-plus"
-        size="small"
+        :size="size"
         :title="t('title')"
         variant="text"
       />
@@ -88,6 +88,8 @@
 </template>
 
 <script setup lang="ts">
+  /** `size` is the one of the button that opens the dialog. */
+  const { size = 'small' } = defineProps<{ size?: 'small' | 'default' }>()
   const emit = defineEmits<{ started: [key: string] }>()
 
   const open = ref(false)
