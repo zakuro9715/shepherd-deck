@@ -15,9 +15,12 @@ function ignoreQueries ({ parser }: Terminal) {
   for (const id of [4, 10, 11, 12]) {parser.registerOscHandler(id, ignore)}
 }
 
-/** Creates a terminal in the container once it is mounted. It follows the theme. */
-export function useXterm (container: Readonly<ShallowRef<HTMLElement | null>>, options: ITerminalOptions, onReady: () => void) {
+/** Creates a terminal in the container once it is mounted. It follows the theme and the font size, which needs a new fit. */
+export function useXterm (
+  container: Readonly<ShallowRef<HTMLElement | null>>, options: ITerminalOptions, fit: () => void, onReady: () => void,
+) {
   const theme = useTheme()
+  const { fontSize } = useTerminalFontSize()
   let terminal: Terminal | undefined
   let fitAddon: FitAddon | undefined
   let unmounted = false
@@ -46,7 +49,7 @@ export function useXterm (container: Readonly<ShallowRef<HTMLElement | null>>, o
     ])
     if (unmounted || !container.value) {return}
 
-    terminal = new Terminal({ fontFamily: '"Roboto Mono", monospace', fontSize: 14, allowProposedApi: true, ...options })
+    terminal = new Terminal({ fontFamily: '"Roboto Mono", monospace', fontSize: fontSize.value, allowProposedApi: true, ...options })
     fitAddon = new FitAddon()
     terminal.loadAddon(fitAddon)
     // Programs expect emojis to take two columns.
@@ -61,6 +64,11 @@ export function useXterm (container: Readonly<ShallowRef<HTMLElement | null>>, o
     onReady()
   })
   watch(theme.current, updateTheme)
+  watch(fontSize, size => {
+    if (!terminal) {return}
+    terminal.options.fontSize = size
+    fit()
+  })
   onBeforeUnmount(() => {
     unmounted = true
     terminal?.dispose()

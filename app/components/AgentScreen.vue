@@ -103,7 +103,7 @@
     if (data) send({ type: 'paste', data })
   }
 
-  const { terminal, fittingSize } = useXterm(container, { scrollback: 5000 }, () => {
+  const { terminal, fittingSize } = useXterm(container, { scrollback: 5000 }, fit, () => {
     const screen = terminal()!
     screen.onData(data => {
       // The agent should not take this page for its other terminal losing the focus.

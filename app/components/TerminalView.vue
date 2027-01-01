@@ -69,7 +69,7 @@
     terminal()?.focus()
   }
 
-  const { terminal, fittingSize } = useXterm(container, { scrollback: 5000 }, () => {
+  const { terminal, fittingSize } = useXterm(container, { scrollback: 5000 }, fit, () => {
     terminal()?.onData(data => {
       send({ type: 'input', data })
     })

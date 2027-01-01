@@ -11,6 +11,7 @@
 
         <SettingsDialog>
           <TabSettings />
+          <FontSettings />
           <ShortcutSettings />
         </SettingsDialog>
 
