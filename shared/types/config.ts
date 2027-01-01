@@ -1,7 +1,7 @@
 export const SHORTCUT_ACTIONS = ['nextTab', 'previousTab', 'addTab', 'nextSession', 'previousSession'] as const
 export type ShortcutAction = typeof SHORTCUT_ACTIONS[number]
 
-export const TAB_KINDS = ['conversation', 'screen', 'terminal', 'tmux', 'git'] as const
+export const TAB_KINDS = ['conversation', 'screen', 'terminal', 'tmux', 'git', 'pr'] as const
 export type TabKind = typeof TAB_KINDS[number]
 
 export const LANGUAGES = ['ja', 'en'] as const

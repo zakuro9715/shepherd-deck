@@ -86,6 +86,7 @@ ja:
   terminal: ターミナル
   tmux: tmux
   git: Git
+  pr: PR
 en:
   shownTabs: Default tabs
   shownTabsHint: Every session shows these from the start, in this order. Others can be added with “+”.
@@ -101,4 +102,5 @@ en:
   terminal: Terminal
   tmux: tmux
   git: Git
+  pr: PR
 </i18n>

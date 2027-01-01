@@ -22,9 +22,9 @@ test('visibleTabKinds never leaves a session without tabs', () => {
 })
 
 test('orderTabKinds keeps every kind once', () => {
-  assert.deepEqual(orderTabKinds(['git', 'x', 'screen', 'git']), ['git', 'screen', 'conversation', 'terminal', 'tmux'])
+  assert.deepEqual(orderTabKinds(['git', 'x', 'screen', 'git']), ['git', 'screen', 'conversation', 'terminal', 'tmux', 'pr'])
   for (const order of [[], null, 'git']) {assert.deepEqual(orderTabKinds(order), [...TAB_KINDS])}
-  assert.deepEqual(visibleTabKinds(['screen', 'tmux'], orderTabKinds(['git', 'screen'])), ['git', 'conversation', 'terminal'])
+  assert.deepEqual(visibleTabKinds(['screen', 'tmux'], orderTabKinds(['git', 'screen'])), ['git', 'conversation', 'terminal', 'pr'])
 })
 
 test('moveTabKind stops at the ends', () => {

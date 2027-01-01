@@ -162,6 +162,14 @@
         :visible="tab === id"
       />
 
+      <PullRequestView
+        v-else-if="kind === 'pr'"
+        v-show="tab === id"
+        class="flex-1-1-0"
+        :session-key="sessionKey"
+        :visible="tab === id"
+      />
+
       <GitView
         v-else
         v-show="tab === id"
@@ -221,6 +229,7 @@
     terminal: 'mdi-console',
     tmux: 'mdi-view-quilt-outline',
     git: 'mdi-source-branch',
+    pr: 'mdi-source-pull',
   }
   const { tabs, add: addTab, show: showTab, isAdded, remove: removeTab, reorder: reorderTab, move: moveTabs } = useSessionTabs(() => props.sessionKey, isNew ? ['screen'] : [])
   const { initialTab } = useInitialTab()
@@ -434,6 +443,7 @@ ja:
   terminal: ターミナル
   tmux: tmux
   git: Git
+  pr: PR
   addTab: タブを追加
   newAgent: '新しいエージェント: {agent}'
   closeTab: '{name} を閉じる'
@@ -454,6 +464,7 @@ en:
   terminal: Terminal
   tmux: tmux
   git: Git
+  pr: PR
   addTab: Add tab
   newAgent: 'New agent: {agent}'
   closeTab: 'Close {name}'

@@ -77,7 +77,8 @@ A shortcut is a key after any of `Ctrl`, `Alt`, `Shift` and `Meta`, in any order
 
 ### `tabs`
 
-The kinds of tabs are `conversation`, `screen` (the agent), `terminal`, `tmux` and `git`.
+The kinds of tabs are `conversation`, `screen` (the agent), `terminal`, `tmux`, `git` and `pr` (the
+pull request of the branch, which needs the [GitHub CLI](https://cli.github.com)).
 
 - `default`: tabs that every session shows from the start, in this order, at least one.
 - `initial`: tab that sessions open with. It should be one of the default tabs.
