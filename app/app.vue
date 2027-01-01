@@ -55,6 +55,8 @@
   useHead({
     // Nearly all sizes of text are in rem.
     htmlAttrs: { style: () => `font-size: ${baseFontSize.value}px` },
+    // The keyboard of phones takes its space from the page, instead of covering the bottom of it.
+    meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1, interactive-widget=resizes-content' }],
     link: [
       { rel: 'manifest', href: `${baseURL}manifest.webmanifest` },
       { rel: 'apple-touch-icon', href: `${baseURL}icons/icon-192.png` },
