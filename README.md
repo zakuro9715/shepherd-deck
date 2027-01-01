@@ -15,6 +15,8 @@ or with any other editor and reload the page.
 ```yaml
 language: en
 baseFontSize: 16
+agentBar:
+  position: bottom
 shortcuts:
   nextTab: Ctrl+Tab
   previousTab: Ctrl+Shift+Tab
@@ -37,6 +39,10 @@ All of them are optional. Invalid ones are ignored and reported in the output of
 ### `baseFontSize`
 
 Size that the text of the page is relative to, in pixels, from 10 to 32. Terminals have their own setting.
+
+### `agentBar`
+
+- `position`: `top` or `bottom` of the window.
 
 ### `shortcuts`
 
