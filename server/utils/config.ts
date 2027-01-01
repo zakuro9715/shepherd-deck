@@ -68,6 +68,8 @@ function readShortcuts (value: unknown, report: Report): ConfigFile['shortcuts']
 const isTabKind = (value: unknown): value is TabKind => (TAB_KINDS as readonly unknown[]).includes(value)
 const isLanguage = (value: unknown): value is Language => (LANGUAGES as readonly unknown[]).includes(value)
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
+/** Larger ones would leave no room for the settings themselves. */
+const isBaseFontSize = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 10 && Number(value) <= 32
 const isFontSize = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 6 && Number(value) <= 72
 
 function isTabKinds (value: unknown): value is TabKind[] {
@@ -76,7 +78,7 @@ function isTabKinds (value: unknown): value is TabKind[] {
 
 /** Reads the text of the configuration file. Invalid settings are left out and reported. */
 export function parseConfig (text: string, report: Report): ConfigFile {
-  const config = readMapping(parse(text), ['language', 'shortcuts', 'tabs', 'terminal'], 'the configuration', report)
+  const config = readMapping(parse(text), ['language', 'baseFontSize', 'shortcuts', 'tabs', 'terminal'], 'the configuration', report)
   const tabs = readMapping(config.tabs, ['default', 'initial', 'tmuxWithoutAgent'], 'tabs', report)
   const terminal = readMapping(config.terminal, ['fontSize'], 'terminal', report)
 
@@ -88,6 +90,7 @@ export function parseConfig (text: string, report: Report): ConfigFile {
 
   return {
     language: check('language', config.language, isLanguage),
+    baseFontSize: check('baseFontSize', config.baseFontSize, isBaseFontSize),
     shortcuts: readShortcuts(config.shortcuts, report),
     tabs: {
       default: check('tabs.default', tabs.default, isTabKinds),

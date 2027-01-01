@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { ConfigError, normalizeShortcut, parseConfig, readConfig, readConfigText, writeConfigText } from '../server/utils/config.ts'
 
-const EMPTY = { language: undefined, shortcuts: {}, tabs: { default: undefined, initial: undefined, tmuxWithoutAgent: undefined }, terminal: { fontSize: undefined } }
+const EMPTY = { language: undefined, baseFontSize: undefined, shortcuts: {}, tabs: { default: undefined, initial: undefined, tmuxWithoutAgent: undefined }, terminal: { fontSize: undefined } }
 
 test('normalizeShortcut accepts any order and case', () => {
   for (const [text, expected] of [
@@ -25,8 +25,8 @@ test('parseConfig reports what it leaves out', () => {
   assert.deepEqual(read('shortcuts:\n  nextTab: ctrl+tab\n  previousTab: shift+ctrl+tab\n  addTab: null\n  nextSession: x\n  other: Tab\n').shortcuts, { nextTab: 'Ctrl+Tab', previousTab: 'Ctrl+Shift+Tab', addTab: '' })
   assert.equal(count(), 2)
 
-  assert.deepEqual(read('language: en\ntabs: {default: [git, screen], initial: git, tmuxWithoutAgent: false}\nterminal: {fontSize: 17}'), {
-    language: 'en', shortcuts: {}, tabs: { default: ['git', 'screen'], initial: 'git', tmuxWithoutAgent: false }, terminal: { fontSize: 17 },
+  assert.deepEqual(read('language: en\nbaseFontSize: 19\ntabs: {default: [git, screen], initial: git, tmuxWithoutAgent: false}\nterminal: {fontSize: 17}'), {
+    language: 'en', baseFontSize: 19, shortcuts: {}, tabs: { default: ['git', 'screen'], initial: 'git', tmuxWithoutAgent: false }, terminal: { fontSize: 17 },
   })
   assert.equal(count(), 0)
 
@@ -34,7 +34,7 @@ test('parseConfig reports what it leaves out', () => {
   assert.equal(count(), 0)
 
   for (const text of [
-    'text', 'other: 1', 'language: fr', 'shortcuts: [a]', 'tabs: 1', 'tabs: {default: []}', 'tabs: {default: [x]}', 'tabs: {default: [git, git]}', 'tabs: {default: git}', 'tabs: {initial: x}',
+    'text', 'other: 1', 'language: fr', 'baseFontSize: 9', 'baseFontSize: 33', 'shortcuts: [a]', 'tabs: 1', 'tabs: {default: []}', 'tabs: {default: [x]}', 'tabs: {default: [git, git]}', 'tabs: {default: git}', 'tabs: {initial: x}',
     'tabs: {tmuxWithoutAgent: 1}', 'terminal: {fontSize: 5}', 'terminal: {fontSize: "14"}', 'terminal: {fontSize: 14.5}', 'terminal: {size: 14}',
   ]) {
     assert.deepEqual(read(text), EMPTY, text)

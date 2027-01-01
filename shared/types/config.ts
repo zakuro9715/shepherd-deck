@@ -10,6 +10,8 @@ export type Language = typeof LANGUAGES[number]
 /** Settings from the configuration file. Those that it does not set are missing. */
 export interface ConfigFile {
   language?: Language
+  /** In pixels */
+  baseFontSize?: number
   /** Empty ones are disabled. */
   shortcuts: Partial<Record<ShortcutAction, string>>
   tabs: {

@@ -44,7 +44,10 @@
 
 <script setup lang="ts">
   const { baseURL } = useRuntimeConfig().app
+  const { baseFontSize } = useBaseFontSize()
   useHead({
+    // Nearly all sizes of text are in rem.
+    htmlAttrs: { style: () => `font-size: ${baseFontSize.value}px` },
     link: [
       { rel: 'manifest', href: `${baseURL}manifest.webmanifest` },
       { rel: 'apple-touch-icon', href: `${baseURL}icons/icon-192.png` },
