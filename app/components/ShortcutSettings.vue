@@ -7,6 +7,7 @@
 
       <v-btn
         :aria-label="t(setting.label)"
+        :disabled="setting.isConfigured"
         :text="recording === setting.label ? t('recording') : setting.shortcut || t('disabled')"
         variant="outlined"
         @blur="recording = null"
@@ -14,7 +15,9 @@
         @keydown.capture="record($event, setting)"
       />
 
-      <div class="d-flex flex-wrap ga-2 mt-2">
+      <p v-if="setting.isConfigured" class="mt-2 text-medium-emphasis">{{ t('configured') }}</p>
+
+      <div v-else class="d-flex flex-wrap ga-2 mt-2">
         <v-btn :disabled="setting.shortcut === setting.defaultShortcut" :text="t('reset')" variant="text" @click="setting.setShortcut(setting.defaultShortcut)" />
         <v-btn :disabled="!setting.shortcut" :text="t('disable')" variant="text" @click="setting.setShortcut('')" />
       </div>
@@ -57,6 +60,7 @@ ja:
   addTab: タブの追加メニューを開く
   nextSession: 同じグループ内の次のセッションに切り替え
   recording: キーを押してください
+  configured: config.yaml で設定されています
   hint: キーを変更するにはボタンを押してからキーを入力します。文字キーは Ctrl、Alt、Meta のいずれかと組み合わせてください。Esc で入力をキャンセルできます。
   disabled: 無効
   disable: 無効にする
@@ -67,6 +71,7 @@ en:
   addTab: Open the menu to add a tab
   nextSession: Switch to the next session in the same group
   recording: Press a key
+  configured: Set in config.yaml
   hint: Select the button and press a key to change the shortcut. Combine character keys with Ctrl, Alt, or Meta. Press Esc to cancel.
   disabled: Disabled
   disable: Disable
