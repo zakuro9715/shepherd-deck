@@ -1,83 +1,92 @@
 <template>
   <v-layout-item model-value :position="position" :size="height">
     <v-sheet ref="bar" :border="position === 'top' ? 'b' : 't'" class="d-flex align-center pa-1">
-      <!-- The height is limited, so that many sessions leave room for the page. -->
-      <nav
-        ref="group"
-        :aria-label="t('runningAgents')"
-        class="d-flex flex-wrap flex-1-1-0 overflow-y-auto max-h-[40vh]"
-      >
-        <section
-          v-for="({ repository, agents: members }, index) in groups"
-          :key="repository"
-          class="d-flex flex-column align-start max-w-full px-1"
-          :class="{ 'border-s': index > 0 }"
-        >
-          <v-btn
-            :append-icon="!mobile && members.length > 1 ? 'mdi-view-split-vertical' : undefined"
-            :aria-pressed="isShowing(openKeys, members.map(agentKey))"
-            :color="isShowing(openKeys, members.map(agentKey)) ? 'primary' : undefined"
-            :readonly="mobile"
-            size="x-small"
-            :text="repository.split('/').pop() || t('noRepository')"
-            :title="mobile ? repository : `${repository}\n${t('toggleAll')}`"
-            variant="text"
-            @click="mobile || emit('toggle-all', members.map(agentKey))"
-          />
-
-          <v-list v-if="expanded" class="d-flex flex-wrap pa-0 overflow-visible" lines="two" nav>
-            <AgentMenu v-for="agent in members" :key="agentKey(agent)" v-slot="{ props: menu }" :agent="agent">
-              <AgentListItem
-                v-bind="menu"
-                :active="agentKey(agent) === selectedKey"
-                :agent="agent"
-                :aria-current="agentKey(agent) === selectedKey"
-                class="flex-0-0 ma-0"
-                :detailed="detailed"
-                :open="openKeys.includes(agentKey(agent))"
-                width="240"
-                @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
-              />
-            </AgentMenu>
-          </v-list>
-
-          <div v-else class="d-flex flex-wrap">
-            <AgentMenu v-for="agent in members" :key="agentKey(agent)" v-slot="{ props: menu }" :agent="agent">
-              <v-btn
-                v-bind="menu"
-                :active="agentKey(agent) === selectedKey || openKeys.includes(agentKey(agent))"
-                :aria-current="agentKey(agent) === selectedKey"
-                class="px-2"
-                :color="agentKey(agent) === selectedKey ? 'primary' : undefined"
-                :prepend-icon="AGENT_KINDS[agent.kind].icon"
-                size="small"
-                :title="`${agent.title}\n${agent.cwd}`"
-                variant="text"
-                @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
-              >
-                <v-sheet class="text-truncate" color="transparent" max-width="120">{{ agent.title }}</v-sheet>
-
-                <template #append>
-                  <AgentStatusChip icon-only :status="agent.status" />
-                </template>
-              </v-btn>
-            </AgentMenu>
-          </div>
-        </section>
-      </nav>
-
-      <!-- Without the details there are no tiles. -->
-      <ExpandTilesButton v-if="expanded" />
-
-      <v-btn
-        :aria-expanded="expanded"
-        :aria-label="t('details')"
-        :icon="expanded === (position === 'top') ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-        size="small"
-        :title="t('details')"
-        variant="text"
-        @click="expanded = !expanded"
+      <!-- A list of all sessions would take up much of a narrow screen. -->
+      <SessionPicker
+        v-if="mobile"
+        :agents="agents"
+        :selected-key="selectedKey"
+        @select="emit('select', $event, false)"
       />
+
+      <template v-else>
+        <!-- The height is limited, so that many sessions leave room for the page. -->
+        <nav
+          ref="group"
+          :aria-label="t('runningAgents')"
+          class="d-flex flex-wrap flex-1-1-0 overflow-y-auto max-h-[40vh]"
+        >
+          <section
+            v-for="({ repository, agents: members }, index) in groups"
+            :key="repository"
+            class="d-flex flex-column align-start max-w-full px-1"
+            :class="{ 'border-s': index > 0 }"
+          >
+            <v-btn
+              :append-icon="members.length > 1 ? 'mdi-view-split-vertical' : undefined"
+              :aria-pressed="isShowing(openKeys, members.map(agentKey))"
+              :color="isShowing(openKeys, members.map(agentKey)) ? 'primary' : undefined"
+              size="x-small"
+              :text="repository.split('/').pop() || t('noRepository')"
+              :title="`${repository}\n${t('toggleAll')}`"
+              variant="text"
+              @click="emit('toggle-all', members.map(agentKey))"
+            />
+
+            <v-list v-if="expanded" class="d-flex flex-wrap pa-0 overflow-visible" lines="two" nav>
+              <AgentMenu v-for="agent in members" :key="agentKey(agent)" v-slot="{ props: menu }" :agent="agent">
+                <AgentListItem
+                  v-bind="menu"
+                  :active="agentKey(agent) === selectedKey"
+                  :agent="agent"
+                  :aria-current="agentKey(agent) === selectedKey"
+                  class="flex-0-0 ma-0"
+                  :detailed="detailed"
+                  :open="openKeys.includes(agentKey(agent))"
+                  width="240"
+                  @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
+                />
+              </AgentMenu>
+            </v-list>
+
+            <div v-else class="d-flex flex-wrap">
+              <AgentMenu v-for="agent in members" :key="agentKey(agent)" v-slot="{ props: menu }" :agent="agent">
+                <v-btn
+                  v-bind="menu"
+                  :active="agentKey(agent) === selectedKey || openKeys.includes(agentKey(agent))"
+                  :aria-current="agentKey(agent) === selectedKey"
+                  class="px-2"
+                  :color="agentKey(agent) === selectedKey ? 'primary' : undefined"
+                  :prepend-icon="AGENT_KINDS[agent.kind].icon"
+                  size="small"
+                  :title="`${agent.title}\n${agent.cwd}`"
+                  variant="text"
+                  @click="emit('select', agentKey(agent), $event.ctrlKey || $event.metaKey)"
+                >
+                  <v-sheet class="text-truncate" color="transparent" max-width="120">{{ agent.title }}</v-sheet>
+
+                  <template #append>
+                    <AgentStatusChip icon-only :status="agent.status" />
+                  </template>
+                </v-btn>
+              </AgentMenu>
+            </div>
+          </section>
+        </nav>
+
+        <!-- Without the details there are no tiles. -->
+        <ExpandTilesButton v-if="expanded" />
+
+        <v-btn
+          :aria-expanded="expanded"
+          :aria-label="t('details')"
+          :icon="expanded === (position === 'top') ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+          size="small"
+          :title="t('details')"
+          variant="text"
+          @click="expanded = !expanded"
+        />
+      </template>
     </v-sheet>
   </v-layout-item>
 </template>
