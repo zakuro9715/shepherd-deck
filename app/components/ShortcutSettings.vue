@@ -33,6 +33,7 @@
     { label: 'previousTab', ...useSessionShortcut('previousTabShortcut') },
     { label: 'addTab', ...useSessionShortcut('addTabShortcut') },
     { label: 'nextSession', ...useSessionShortcut('nextSessionShortcut') },
+    { label: 'previousSession', ...useSessionShortcut('previousSessionShortcut') },
   ])
   const { t } = useI18n({ useScope: 'local' })
   const recording = ref<string | null>(null)
@@ -61,6 +62,7 @@ ja:
   previousTab: セッション内の前のタブに切り替え
   addTab: タブの追加メニューを開く
   nextSession: 同じグループ内の次のセッションに切り替え
+  previousSession: 同じグループ内の前のセッションに切り替え
   recording: キーを押してください
   configured: config.yaml で設定されています
   hint: キーを変更するにはボタンを押してからキーを入力します。文字キーは Ctrl、Alt、Meta のいずれかと組み合わせてください。Esc で入力をキャンセルできます。
@@ -73,6 +75,7 @@ en:
   previousTab: Switch to the previous session tab
   addTab: Open the menu to add a tab
   nextSession: Switch to the next session in the same group
+  previousSession: Switch to the previous session in the same group
   recording: Press a key
   configured: Set in config.yaml
   hint: Select the button and press a key to change the shortcut. Combine character keys with Ctrl, Alt, or Meta. Press Esc to cancel.

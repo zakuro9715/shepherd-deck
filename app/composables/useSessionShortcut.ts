@@ -4,6 +4,7 @@ const defaults = {
   previousTabShortcut: 'Alt+Shift+P',
   addTabShortcut: 'Alt+N',
   nextSessionShortcut: 'Ctrl+Tab',
+  previousSessionShortcut: 'Ctrl+Shift+Tab',
 }
 
 const ACTIONS: Record<keyof typeof defaults, ShortcutAction> = {
@@ -11,6 +12,7 @@ const ACTIONS: Record<keyof typeof defaults, ShortcutAction> = {
   previousTabShortcut: 'previousTab',
   addTabShortcut: 'addTab',
   nextSessionShortcut: 'nextSession',
+  previousSessionShortcut: 'previousSession',
 }
 
 export function useSessionShortcut (name: keyof typeof defaults) {

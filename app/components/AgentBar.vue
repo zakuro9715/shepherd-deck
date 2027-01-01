@@ -99,24 +99,27 @@
       .map(([repository, agents]) => ({ repository, agents }))
       .toSorted((a, b) => a.repository.localeCompare(b.repository)))
 
-  const { shortcut } = useSessionShortcut('nextSessionShortcut')
+  const { shortcut: nextShortcut } = useSessionShortcut('nextSessionShortcut')
+  const { shortcut: previousShortcut } = useSessionShortcut('previousSessionShortcut')
 
-  function selectNext (event: KeyboardEvent) {
-    if (event.defaultPrevented || !shortcut.value || sessionShortcutKey(event) !== shortcut.value) return
+  function onShortcut (event: KeyboardEvent) {
+    const key = event.defaultPrevented ? undefined : sessionShortcutKey(event)
+    if (!key || (key !== nextShortcut.value && key !== previousShortcut.value)) return
     if (event.target instanceof Element && event.target.closest('.v-overlay--active')) return
 
     const members = groups.value.find(group => group.agents.some(agent => agentKey(agent) === props.selectedKey))?.agents
     if (!members || members.length < 2) return
 
     const current = members.findIndex(agent => agentKey(agent) === props.selectedKey)
-    const next = members[(current + 1) % members.length]!
+    const offset = key === nextShortcut.value ? 1 : -1
+    const next = members[(current + offset + members.length) % members.length]!
     event.preventDefault()
     event.stopPropagation()
     if (!event.repeat) emit('select-shortcut', agentKey(next))
   }
 
-  onMounted(() => window.addEventListener('keydown', selectNext, true))
-  onBeforeUnmount(() => window.removeEventListener('keydown', selectNext, true))
+  onMounted(() => window.addEventListener('keydown', onShortcut, true))
+  onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut, true))
 
   // A cookie, so that the server already renders the right height.
   const expanded = useCookie<boolean>('agentBarExpanded', { default: () => false, maxAge: 365 * 24 * 60 * 60, sameSite: 'strict' })

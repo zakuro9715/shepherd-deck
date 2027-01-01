@@ -19,9 +19,10 @@ agentBar:
   position: bottom
 shortcuts:
   nextTab: Ctrl+Tab
-  previousTab: Ctrl+Shift+Tab
+  previousTab: Alt+Shift+P
   addTab: Alt+N
   nextSession: null # disabled
+  previousSession: Ctrl+Shift+Tab
 tabs:
   default: [conversation, screen, git]
   initial: screen
