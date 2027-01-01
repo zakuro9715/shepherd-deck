@@ -13,6 +13,7 @@
           <TabSettings />
           <FontSettings />
           <ShortcutSettings />
+          <ConfigEditor />
         </SettingsDialog>
 
         <v-btn

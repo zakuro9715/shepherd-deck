@@ -1,7 +1,7 @@
-import type { ConfigFile, TabKind } from '../../shared/types/config.ts'
-import { readFile } from 'node:fs/promises'
+import type { ConfigFailure, ConfigFile, ConfigText, TabKind } from '../../shared/types/config.ts'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { parse } from 'yaml'
 import { SHORTCUT_ACTIONS, TAB_KINDS } from '../../shared/types/config.ts'
 
@@ -95,14 +95,58 @@ export function parseConfig (text: string, report: Report): ConfigFile {
 
 const configPath = () => join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'shepherd-deck/config.yaml')
 
+/** The text of the configuration file, which is empty if there is none. */
+export async function readConfigText (): Promise<ConfigText> {
+  const path = configPath()
+  try {
+    return { path, text: await readFile(path, 'utf8') }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {throw error}
+    return { path, text: '' }
+  }
+}
+
 /** Reads the configuration again each time, so that reloading the page is enough to apply changes. */
 export async function readConfig (): Promise<ConfigFile> {
-  const path = configPath()
-  const report = (problem: string) => console.warn(`${path}: ${problem}`)
+  const report = (problem: string) => console.warn(`${configPath()}: ${problem}`)
   try {
-    return parseConfig(await readFile(path, 'utf8'), report)
+    return parseConfig((await readConfigText()).text, report)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {report((error as Error).message)}
+    report((error as Error).message)
     return parseConfig('', report)
   }
+}
+
+export class ConfigError extends Error {
+  readonly failure: ConfigFailure
+
+  constructor (failure: ConfigFailure) {
+    super(failure.reason)
+    this.failure = failure
+  }
+}
+
+/** Replaces the configuration file, unless the text has problems or the file is not as it was when it was loaded. */
+export async function writeConfigText (text: unknown, previous: unknown): Promise<ConfigFile> {
+  if (typeof text !== 'string' || typeof previous !== 'string') {throw new ConfigError({ reason: 'invalid', problems: [] })}
+  const problems: string[] = []
+  let config: ConfigFile | undefined
+  try {
+    config = parseConfig(text, problem => problems.push(problem))
+  } catch (error) {
+    problems.push((error as Error).message)
+  }
+  if (!config || problems.length > 0) {throw new ConfigError({ reason: 'invalid', problems })}
+
+  try {
+    const current = await readConfigText()
+    if (current.text !== previous) {throw new ConfigError({ reason: 'changed', problems: [] })}
+    await mkdir(dirname(current.path), { recursive: true })
+    // Written in place, as the file can be a link.
+    await writeFile(current.path, text)
+  } catch (error) {
+    if (error instanceof ConfigError) {throw error}
+    throw new ConfigError({ reason: 'failed', problems: [(error as Error).message] })
+  }
+  return config
 }

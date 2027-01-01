@@ -9,7 +9,8 @@
 ## Configuration
 
 All settings can be set in `~/.config/shepherd-deck/config.yaml` (or below `$XDG_CONFIG_HOME`). They take precedence
-over the settings in the browser. Reload the page to apply changes.
+over the settings in the browser. Edit the file in the settings of the dashboard, which checks it and applies it at once,
+or with any other editor and reload the page.
 
 ```yaml
 shortcuts:

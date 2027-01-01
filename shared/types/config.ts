@@ -19,3 +19,15 @@ export interface ConfigFile {
     fontSize?: number
   }
 }
+
+/** The configuration file as it is edited */
+export interface ConfigText {
+  path: string
+  text: string
+}
+
+export interface ConfigFailure {
+  /** `changed` means that something else wrote the file after it was loaded. */
+  reason: 'invalid' | 'changed' | 'failed'
+  problems: string[]
+}

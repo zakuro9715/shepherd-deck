@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { normalizeShortcut, parseConfig, readConfig } from '../server/utils/config.ts'
+import { ConfigError, normalizeShortcut, parseConfig, readConfig, readConfigText, writeConfigText } from '../server/utils/config.ts'
 
 const EMPTY = { shortcuts: {}, tabs: { default: undefined, initial: undefined, tmuxWithoutAgent: undefined }, terminal: { fontSize: undefined } }
 
@@ -57,6 +57,42 @@ test('readConfig survives missing and broken files', async t => {
     writeFileSync(file, 'shortcuts: {')
     assert.deepEqual(await readConfig(), EMPTY)
     assert.equal(warn.mock.callCount(), 1)
+  } finally {
+    if (before === undefined) {delete process.env.XDG_CONFIG_HOME} else {process.env.XDG_CONFIG_HOME = before}
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('writeConfigText only saves valid text over the text that was loaded', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'config-test-'))
+  const before = process.env.XDG_CONFIG_HOME
+  process.env.XDG_CONFIG_HOME = directory
+  const file = join(directory, 'shepherd-deck/config.yaml')
+  const fails = (text: unknown, previous: unknown, reason: string) => assert.rejects(
+    writeConfigText(text, previous), error => error instanceof ConfigError && error.failure.reason === reason,
+  )
+  try {
+    assert.deepEqual(await readConfigText(), { path: file, text: '' })
+    const text = '# comment\nterminal: {fontSize: 17}\n'
+    assert.equal((await writeConfigText(text, '')).terminal.fontSize, 17)
+    assert.deepEqual(await readConfigText(), { path: file, text })
+
+    await fails('', '', 'changed')
+    for (const invalid of ['terminal: {', 'terminal: {fontSize: 1}', 'other: 1', undefined]) {await fails(invalid, text, 'invalid')}
+    await fails('', undefined, 'invalid')
+    assert.equal(readFileSync(file, 'utf8'), text)
+
+    const target = join(directory, 'target.yaml')
+    writeFileSync(target, '')
+    rmSync(file)
+    symlinkSync(target, file)
+    await writeConfigText(text, '')
+    assert.ok(lstatSync(file).isSymbolicLink())
+    assert.equal(readFileSync(target, 'utf8'), text)
+
+    rmSync(file)
+    mkdirSync(file)
+    await fails(text, '', 'failed')
   } finally {
     if (before === undefined) {delete process.env.XDG_CONFIG_HOME} else {process.env.XDG_CONFIG_HOME = before}
     rmSync(directory, { recursive: true, force: true })
