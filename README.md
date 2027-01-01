@@ -6,21 +6,25 @@
 
 - Install [pm2](https://github.com/unitech/pm2)
 
-## Access from outside
+## Access from other devices
 
-`pnpm tunnel` makes the dashboard available through [localtunnel](https://github.com/localtunnel/localtunnel) while it
-runs at `PORT` (8888). Set a password in `.env.tunnel`, which Git ignores, or in the environment:
+`pnpm tunnel` makes the dashboard available to the devices of your [Tailscale](https://tailscale.com) network while it
+runs at `PORT` (8888). It prints the URL. Set a password in `.env.tunnel`, which Git ignores, or in the environment:
 
 ```sh
 TUNNEL_PASSWORD=...
-TUNNEL_SUBDOMAIN=shepherd # default
 ```
+
+Tailscale needs this once:
+
+- Let your user change what it serves: `sudo tailscale set --operator=$USER`
+- Enable Serve for the network, at the link that `pnpm tunnel` prints.
 
 Everything that goes through the tunnel needs the password, including the source that the development server serves.
 Anyone who has it can run commands on this machine. Logins last for 7 days or until the tunnel stops. After 10 failed
 attempts within a minute, nobody can log in until the minute is over.
 
-Do not point another tunnel directly at the port of the dashboard, since it would skip the password.
+Do not serve the port of the dashboard directly, since it would skip the password.
 
 ## Configuration
 

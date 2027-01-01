@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import type { AddressInfo } from 'node:net'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import localtunnel from 'localtunnel'
 import { createAuthProxy } from './authProxy.ts'
 
 const password = process.env.TUNNEL_PASSWORD
@@ -14,12 +14,11 @@ const proxy = createAuthProxy(password, Number(process.env.PORT || 8888))
 proxy.listen(0, '127.0.0.1')
 await once(proxy, 'listening')
 
-const tunnel = await localtunnel({
-  port: (proxy.address() as AddressInfo).port,
-  subdomain: process.env.TUNNEL_SUBDOMAIN || 'shepherd',
-})
-tunnel.on('error', (error: Error) => {
-  console.error('The tunnel failed:', error.message)
+// In the foreground, Tailscale prints the URL and stops serving when it ends.
+const tailscale = spawn('tailscale', ['serve', String((proxy.address() as AddressInfo).port)], { stdio: 'inherit' })
+tailscale.on('error', error => {
+  console.error('Could not run tailscale:', error.message)
   process.exit(1)
 })
-console.log(`The dashboard is at ${tunnel.url} and asks for the password.`)
+tailscale.on('exit', code => process.exit(code ?? 1))
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {process.on(signal, () => tailscale.kill(signal))}
