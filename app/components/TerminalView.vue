@@ -35,8 +35,11 @@
   const container = useTemplateRef('container')
   let resizeObserver: ResizeObserver | undefined
 
+  const { withoutAgent } = useTmuxWithoutAgent()
+  const view = computed(() => props.tmux ? `&view=${withoutAgent.value ? 'own-tmux' : 'tmux'}` : '')
+
   const { state, connect, send } = useTerminalSocket(
-    () => `/api/terminal?agent=${encodeURIComponent(props.sessionKey)}&shell=${encodeURIComponent(props.shell)}${props.tmux ? '&view=tmux' : ''}`,
+    () => `/api/terminal?agent=${encodeURIComponent(props.sessionKey)}&shell=${encodeURIComponent(props.shell)}${view.value}`,
     message => {
       if (message.type === 'output') {
         terminal()?.write(message.data, () => send({ type: 'ack', length: message.data.length }))
@@ -79,6 +82,13 @@
   })
 
   onBeforeUnmount(() => resizeObserver?.disconnect())
+
+  // The focus stays in the settings.
+  watch(view, () => {
+    if (!terminal()) return
+    terminal()?.reset()
+    connect()
+  })
 
   watch(() => props.visible, async visible => {
     if (!visible) return

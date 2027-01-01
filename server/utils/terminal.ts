@@ -165,15 +165,25 @@ export function createTerminal (
 
 /** Shells opened from the dashboard, by agent and name. They stay open until they exit or the server ends. */
 const shells = new Map<string, Map<string, Terminal>>()
+/** What runs in the shells that were opened for a program */
+const programs = new WeakMap<Terminal, string>()
 
-/** Shows a shell of an agent, or another program, which starts in the directory unless it is open already. */
+/**
+ * Shows a shell of an agent, or another program, which starts in the directory unless it is open already. A different
+ * program takes the place of the one before.
+ */
 export function viewShell (
   agent: string, name: string, cwd: string, send: Send,
   program?: { command: string, args?: string[] },
 ): TerminalView {
   const ofAgent = shells.get(agent) ?? new Map<string, Terminal>()
   shells.set(agent, ofAgent)
+  const wanted = program && JSON.stringify(program)
   let shell = ofAgent.get(name)
+  if (shell && programs.get(shell) !== wanted) {
+    closeShell(agent, name)
+    shell = undefined
+  }
   if (!shell) {
     const started = createTerminal({
       command: program?.command ?? (process.env.SHELL || '/bin/sh'),
@@ -185,6 +195,7 @@ export function viewShell (
       if (ofAgent.get(name) === started) {ofAgent.delete(name)}
     })
     shell = started
+    if (wanted) {programs.set(shell, wanted)}
     ofAgent.set(name, shell)
   }
   return shell.attach(send)

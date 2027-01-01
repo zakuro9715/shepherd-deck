@@ -33,11 +33,12 @@ export default defineWebSocketHandler({
         send({ type: 'not-running' })
         return
       }
-      const ofAgent = query.get('view') === 'agent'
-      const ofTmux = query.get('view') === 'tmux'
-      const found = ofAgent || ofTmux ? await findAgentScreen(running) : null
+      const requested = query.get('view')
+      const ofAgent = requested === 'agent'
+      const found = ofAgent || requested === 'tmux' ? await findAgentScreen(running) : null
       const screen = ofAgent ? found : null
-      const program = ofTmux ? tmuxCommand(running.cwd, found && 'pane' in found ? found.pane : null) : undefined
+      // `own-tmux` leaves out the session of the agent.
+      const program = requested === 'tmux' || requested === 'own-tmux' ? tmuxCommand(running.cwd, found && 'pane' in found ? found.pane : null) : undefined
       if (ofAgent && !screen) {
         send({ type: 'no-terminal' })
         return

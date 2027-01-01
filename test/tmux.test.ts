@@ -20,7 +20,31 @@ test('tmuxCommand names a session after the directory', () => {
   assert.notEqual(name('/a/x'), name('/b/x'))
 })
 
-test('a tmux session outlives its tab', async () => {
+test('a different program takes the place of the one before', async () => {
+  let text = ''
+  const send = (message: TerminalServerMessage) => {
+    text += 'data' in message ? message.data : `<${message.type}>`
+  }
+  const program = (word: string) => ({ command: '/bin/sh', args: ['-c', `echo ${word}; exec cat`] })
+  const shows = async (expected: string) => {
+    for (let i = 0; i < 100 && !text.includes(expected); i++) {await sleep(50)}
+    assert.ok(text.includes(expected), expected)
+  }
+  try {
+    viewShell('p', 'tmux', '/', send, program('first'))
+    await shows('first')
+    viewShell('p', 'tmux', '/', () => {}, program('first'))
+    await sleep(100)
+    assert.ok(!text.includes('<exit>'))
+    viewShell('p', 'tmux', '/', send, program('second'))
+    await shows('<exit>')
+    await shows('second')
+  } finally {
+    closeShells('p')
+  }
+})
+
+test('a tmux session outlives its tab',async () => {
   const directory = realpathSync(mkdtempSync(join(tmpdir(), 'tmux-test-')))
   const before = process.env.TMUX_TMPDIR
   // Keeps the sessions of the user out of this.
