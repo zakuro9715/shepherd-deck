@@ -4,8 +4,12 @@ export type ShortcutAction = typeof SHORTCUT_ACTIONS[number]
 export const TAB_KINDS = ['conversation', 'screen', 'terminal', 'tmux', 'git'] as const
 export type TabKind = typeof TAB_KINDS[number]
 
+export const LANGUAGES = ['ja', 'en'] as const
+export type Language = typeof LANGUAGES[number]
+
 /** Settings from the configuration file. Those that it does not set are missing. */
 export interface ConfigFile {
+  language?: Language
   /** Empty ones are disabled. */
   shortcuts: Partial<Record<ShortcutAction, string>>
   tabs: {

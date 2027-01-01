@@ -13,6 +13,7 @@ over the settings in the browser. Edit the file in the settings of the dashboard
 or with any other editor and reload the page.
 
 ```yaml
+language: en
 shortcuts:
   nextTab: Ctrl+Tab
   previousTab: Ctrl+Shift+Tab
@@ -27,6 +28,10 @@ terminal:
 ```
 
 All of them are optional. Invalid ones are ignored and reported in the output of the server.
+
+### `language`
+
+`ja` or `en`. Without it, the page follows the browser.
 
 ### `shortcuts`
 

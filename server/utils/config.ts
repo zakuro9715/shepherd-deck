@@ -1,9 +1,9 @@
-import type { ConfigFailure, ConfigFile, ConfigText, TabKind } from '../../shared/types/config.ts'
+import type { ConfigFailure, ConfigFile, ConfigText, Language, TabKind } from '../../shared/types/config.ts'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { parse } from 'yaml'
-import { SHORTCUT_ACTIONS, TAB_KINDS } from '../../shared/types/config.ts'
+import { LANGUAGES, SHORTCUT_ACTIONS, TAB_KINDS } from '../../shared/types/config.ts'
 
 const MODIFIERS = ['Ctrl', 'Alt', 'Shift', 'Meta']
 const MODIFIER_ALIASES: Record<string, string> = { control: 'Ctrl', option: 'Alt', cmd: 'Meta', command: 'Meta', super: 'Meta' }
@@ -66,6 +66,7 @@ function readShortcuts (value: unknown, report: Report): ConfigFile['shortcuts']
 }
 
 const isTabKind = (value: unknown): value is TabKind => (TAB_KINDS as readonly unknown[]).includes(value)
+const isLanguage = (value: unknown): value is Language => (LANGUAGES as readonly unknown[]).includes(value)
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
 const isFontSize = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 6 && Number(value) <= 72
 
@@ -75,7 +76,7 @@ function isTabKinds (value: unknown): value is TabKind[] {
 
 /** Reads the text of the configuration file. Invalid settings are left out and reported. */
 export function parseConfig (text: string, report: Report): ConfigFile {
-  const config = readMapping(parse(text), ['shortcuts', 'tabs', 'terminal'], 'the configuration', report)
+  const config = readMapping(parse(text), ['language', 'shortcuts', 'tabs', 'terminal'], 'the configuration', report)
   const tabs = readMapping(config.tabs, ['default', 'initial', 'tmuxWithoutAgent'], 'tabs', report)
   const terminal = readMapping(config.terminal, ['fontSize'], 'terminal', report)
 
@@ -86,6 +87,7 @@ export function parseConfig (text: string, report: Report): ConfigFile {
   }
 
   return {
+    language: check('language', config.language, isLanguage),
     shortcuts: readShortcuts(config.shortcuts, report),
     tabs: {
       default: check('tabs.default', tabs.default, isTabKinds),

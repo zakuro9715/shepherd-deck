@@ -10,6 +10,7 @@
         <AgentStatusSummary v-if="data" :agents="data.agents" />
 
         <SettingsDialog>
+          <LanguageSettings />
           <TabSettings />
           <FontSettings />
           <ShortcutSettings />
