@@ -8,10 +8,10 @@ export function sortByDirectory<T extends AgentSummary> (agents: T[]): T[] {
 }
 
 /** Vuetify draws a list of SVG paths as an icon. */
-export const AGENT_KINDS: Record<AgentKind, { label: string, icon: string[] }> = {
-  claude: { label: 'Claude Code', icon: [CLAUDE_LOGO] },
-  codex: { label: 'Codex', icon: [OPENAI_LOGO] },
-  agy: { label: 'Antigravity', icon: [ANTIGRAVITY_LOGO] },
+export const AGENT_KINDS: Record<AgentKind, { label: string, shortLabel: string, icon: string[] }> = {
+  claude: { label: 'Claude Code', shortLabel: 'Claude', icon: [CLAUDE_LOGO] },
+  codex: { label: 'Codex', shortLabel: 'Codex', icon: [OPENAI_LOGO] },
+  agy: { label: 'Antigravity', shortLabel: 'Antigravity', icon: [ANTIGRAVITY_LOGO] },
 }
 
 export const STATUS_STYLES: Record<AgentStatus, { color?: string, icon: string }> = {

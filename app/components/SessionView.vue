@@ -77,12 +77,15 @@
         <v-tab
           v-for="item in tabs"
           :key="item.id"
+          max-width="240"
           :prepend-icon="TAB_ICONS[item.kind]"
           size="small"
-          :text="tabName(item)"
+          :title="tabName(item)"
           :value="item.id"
           @keydown="$event.key === 'Delete' && closeTab(item)"
         >
+          <span class="text-truncate">{{ tabName(item) }}</span>
+
           <template v-if="isAdded(item)" #append>
             <v-icon
               :aria-label="t('closeTab', { name: tabName(item) })"
@@ -220,7 +223,12 @@
   const { tabs, add: addTab, show: showTab, isAdded, remove: removeTab, move: moveTabs } = useSessionTabs(() => props.sessionKey, isNew ? ['screen'] : [])
   const { initialTab } = useInitialTab()
   const tab = ref<string>(isNew ? 'screen' : initialTab.value)
-  const tabName = ({ kind, number }: SessionTab) => number > 1 ? `${t(kind)} ${number}` : t(kind)
+
+  function tabName ({ kind, number, agent: key }: SessionTab) {
+    const agent = key ? agents.value?.agents.find(agent => agentKey(agent) === key) : data.value?.agent
+    if (kind === 'screen' && agent) return `${AGENT_KINDS[agent.kind].shortLabel} - ${agent.title}`
+    return number > 1 ? `${t(kind)} ${number}` : t(kind)
+  }
 
   const tabBar = useTemplateRef('tabBar')
   const { shortcut: nextTabShortcut } = useSessionShortcut('sessionTabShortcut')
