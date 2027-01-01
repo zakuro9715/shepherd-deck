@@ -9,7 +9,7 @@
 ## Access from outside
 
 `pnpm tunnel` makes the dashboard available through [localtunnel](https://github.com/localtunnel/localtunnel) while it
-runs at `PORT` (8888). Set a password of at least 12 characters in `.env.tunnel`, which Git ignores, or in the environment:
+runs at `PORT` (8888). Set a password in `.env.tunnel`, which Git ignores, or in the environment:
 
 ```sh
 TUNNEL_PASSWORD=...

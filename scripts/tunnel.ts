@@ -4,11 +4,9 @@ import { once } from 'node:events'
 import localtunnel from 'localtunnel'
 import { createAuthProxy } from './authProxy.ts'
 
-const MIN_PASSWORD_LENGTH = 12
-
-const password = process.env.TUNNEL_PASSWORD ?? ''
-if (password.length < MIN_PASSWORD_LENGTH) {
-  console.error(`Set TUNNEL_PASSWORD to at least ${MIN_PASSWORD_LENGTH} characters, in the environment or in .env.tunnel.`)
+const password = process.env.TUNNEL_PASSWORD
+if (!password) {
+  console.error('Set TUNNEL_PASSWORD in the environment or in .env.tunnel.')
   process.exit(1)
 }
 
