@@ -113,11 +113,11 @@
 
         <v-list ref="addList" density="compact">
           <v-list-item
-            v-for="kind in TAB_KINDS"
-            :key="kind"
-            :prepend-icon="TAB_ICONS[kind]"
-            :title="t(kind)"
-            @click="openNewTab(kind)"
+            v-for="item in newTabItems"
+            :key="item.title"
+            :prepend-icon="item.icon"
+            :title="item.title"
+            @click="item.open"
           />
         </v-list>
       </v-menu>
@@ -185,7 +185,7 @@
     </v-dialog>
 
     <v-snackbar color="error" :model-value="!!failure" :text="t('startFailed')" @update:model-value="failure = null" />
-    <v-snackbar color="error" :model-value="!!newAgentFailure" :text="t('newAgentFailed')" @update:model-value="newAgentFailure = null" />
+    <v-snackbar color="error" :model-value="!!newAgentFailure" :text="t(newAgentFailure === 'not-installed' ? 'notInstalled' : 'newAgentFailed')" @update:model-value="newAgentFailure = null" />
   </v-sheet>
 </template>
 
@@ -291,16 +291,21 @@
     for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, stopDrag, { signal: controller.signal })
   }
 
-  /** An added agent tab gets an agent of its own, which is like the one of this session. */
-  async function openNewTab (kind: TabKind) {
-    if (kind !== 'screen') {
-      tab.value = addTab(kind)
-      return
-    }
+  /** An added agent tab gets an agent of its own, in the directory of this session. */
+  async function openNewAgent (kind: AgentKind) {
     if (!data.value) return
-    const key = await startNewAgent({ kind: data.value.agent.kind, cwd: data.value.agent.cwd })
-    if (key) tab.value = addTab(kind, key)
+    const key = await startNewAgent({ kind, cwd: data.value.agent.cwd })
+    if (key) tab.value = addTab('screen', key)
   }
+
+  function openNewTab (kind: TabKind) {
+    tab.value = addTab(kind)
+  }
+
+  const newTabItems = computed(() => TAB_KINDS.flatMap(kind => kind === 'screen'
+    ? Object.entries(AGENT_KINDS).map(([agent, { label, icon }]) =>
+      ({ title: t('newAgent', { agent: label }), icon, open: () => openNewAgent(agent as AgentKind) }))
+    : [{ title: t(kind), icon: TAB_ICONS[kind], open: () => openNewTab(kind) }]))
 
   const addMenuOpen = ref(false)
   // The menu needs the ref of its button for itself.
@@ -428,9 +433,11 @@ ja:
   tmux: tmux
   git: Git
   addTab: タブを追加
+  newAgent: '新しいエージェント: {agent}'
   closeTab: '{name} を閉じる'
   startFailed: ここで開けませんでした
   newAgentFailed: 新しいエージェントを起動できませんでした
+  notInstalled: このエージェントのコマンドが見つかりません
   moveTitle: ここで開き直しますか？
   moveText: 別の端末で動いているエージェントを終了し、同じ会話をダッシュボードで再開します。サーバーを止めると、このエージェントも終了します。
   moveBusy: 処理中です。進行中の作業は中断されます。
@@ -446,9 +453,11 @@ en:
   tmux: tmux
   git: Git
   addTab: Add tab
+  newAgent: 'New agent: {agent}'
   closeTab: 'Close {name}'
   startFailed: Could not open it here
   newAgentFailed: Could not start a new agent
+  notInstalled: Could not find the command of this agent
   moveTitle: Reopen here?
   moveText: This ends the agent in its other terminal and resumes the same conversation in the dashboard. It will end when the server is stopped.
   moveBusy: The agent is busy. Its current work will be interrupted.
