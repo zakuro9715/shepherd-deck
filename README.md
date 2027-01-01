@@ -6,6 +6,22 @@
 
 - Install [pm2](https://github.com/unitech/pm2)
 
+## Access from outside
+
+`pnpm tunnel` makes the dashboard available through [localtunnel](https://github.com/localtunnel/localtunnel) while it
+runs at `PORT` (8888). Set a password of at least 12 characters in `.env.tunnel`, which Git ignores, or in the environment:
+
+```sh
+TUNNEL_PASSWORD=...
+TUNNEL_SUBDOMAIN=shepherd # default
+```
+
+Everything that goes through the tunnel needs the password, including the source that the development server serves.
+Anyone who has it can run commands on this machine. Logins last for 7 days or until the tunnel stops. After 10 failed
+attempts within a minute, nobody can log in until the minute is over.
+
+Do not point another tunnel directly at the port of the dashboard, since it would skip the password.
+
 ## Configuration
 
 All settings can be set in `~/.config/shepherd-deck/config.yaml` (or below `$XDG_CONFIG_HOME`). They take precedence

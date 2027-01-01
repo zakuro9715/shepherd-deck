@@ -5,7 +5,7 @@
   "scripts": {
     "build": "nuxt build",
     "generate": "nuxt generate",
-    "tunnel": "lt --subdomain=shepherd --port ${PORT:-8888}",
+    "tunnel": "node --env-file-if-exists=.env.tunnel scripts/tunnel.ts",
     "dev": "PORT=${PORT:-8888} sh scripts/auto-restart.sh nuxt dev",
     "preview": "PORT=${PORT:-8888} nuxt preview",
     "postinstall": "nuxt prepare",
