@@ -44,8 +44,8 @@ export function useSessionTabs (sessionKey: () => string) {
   return {
     tabs,
     /** Returns the id of the new tab. */
-    add (kind: TabKind): string {
-      const id = newTabId(added.value, kind)
+    add (kind: TabKind, agent?: string): string {
+      const id = newTabId(added.value, kind, agent)
       update([...added.value, id])
       return id
     },

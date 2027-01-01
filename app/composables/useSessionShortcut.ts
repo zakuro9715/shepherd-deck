@@ -1,5 +1,6 @@
 const defaults = {
   sessionTabShortcut: 'Tab',
+  addTabShortcut: 'Alt+N',
   nextSessionShortcut: 'Ctrl+Tab',
 }
 

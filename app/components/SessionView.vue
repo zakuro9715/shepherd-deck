@@ -8,7 +8,7 @@
     :data-session-key="sessionKey"
     tabindex="-1"
     tag="section"
-    @keydown.capture="nextTab"
+    @keydown.capture="onShortcut"
   >
     <v-list-item
       :active="active"
@@ -67,9 +67,8 @@
       </template>
     </v-list-item>
 
-    <v-sheet border="b" class="d-flex align-center flex-0-0" color="transparent">
+    <v-sheet ref="tabBar" border="b" class="d-flex align-center flex-0-0" color="transparent">
       <v-tabs
-        ref="tabList"
         v-model="tab"
         class="flex-0-1"
         color="primary"
@@ -96,7 +95,7 @@
         </v-tab>
       </v-tabs>
 
-      <v-menu>
+      <v-menu v-model="addMenuOpen">
         <template #activator="{ props: activator }">
           <v-btn
             v-bind="activator"
@@ -108,20 +107,20 @@
           />
         </template>
 
-        <v-list density="compact">
+        <v-list ref="addList" density="compact">
           <v-list-item
             v-for="kind in TAB_KINDS"
             :key="kind"
             :prepend-icon="TAB_ICONS[kind]"
             :title="t(kind)"
-            @click="tab = addTab(kind)"
+            @click="openNewTab(kind)"
           />
         </v-list>
       </v-menu>
     </v-sheet>
 
     <!-- These stay mounted once they were opened, so that switching tabs keeps their content. -->
-    <template v-for="{ id, kind } in tabs.filter(item => opened.has(item.id))" :key="id">
+    <template v-for="{ id, kind, agent } in tabs.filter(item => opened.has(item.id))" :key="id">
       <SessionConversation
         v-if="kind === 'conversation'"
         v-show="tab === id"
@@ -139,12 +138,12 @@
       <AgentScreen
         v-else-if="kind === 'screen'"
         v-show="tab === id"
-        :key="screenVersion"
+        :key="agent ? 0 : screenVersion"
         :autofocus="active || !closable"
         class="flex-1-1-0"
-        :session-key="sessionKey"
+        :session-key="agent ?? sessionKey"
         :visible="tab === id"
-        @move="moveHere"
+        @move="agent ? emit('open', agent) : moveHere()"
       />
 
       <TerminalView
@@ -182,6 +181,7 @@
     </v-dialog>
 
     <v-snackbar color="error" :model-value="!!failure" :text="t('startFailed')" @update:model-value="failure = null" />
+    <v-snackbar color="error" :model-value="!!newAgentFailure" :text="t('newAgentFailed')" @update:model-value="newAgentFailure = null" />
   </v-sheet>
 </template>
 
@@ -208,6 +208,7 @@
     sortByDirectory(agents.value?.agents ?? []).filter(agent => !panes.value.keys.includes(agentKey(agent))))
 
   const { started, starting, failure, start } = useStartAgent()
+  const { failure: newAgentFailure, start: startNewAgent } = useStartAgent()
   const isNew = started.value.includes(props.sessionKey)
   const TAB_ICONS: Record<TabKind, string> = {
     conversation: 'mdi-message-outline',
@@ -221,23 +222,80 @@
   const tab = ref<string>(isNew ? 'screen' : initialTab.value)
   const tabName = ({ kind, number }: SessionTab) => number > 1 ? `${t(kind)} ${number}` : t(kind)
 
-  const tabList = useTemplateRef('tabList')
-  const { shortcut } = useSessionShortcut('sessionTabShortcut')
+  const tabBar = useTemplateRef('tabBar')
+  const { shortcut: nextTabShortcut } = useSessionShortcut('sessionTabShortcut')
+  const { shortcut: addTabShortcut } = useSessionShortcut('addTabShortcut')
 
-  async function nextTab (event: KeyboardEvent) {
-    if (event.defaultPrevented || !shortcut.value || sessionShortcutKey(event) !== shortcut.value) return
+  function onShortcut (event: KeyboardEvent) {
+    const key = event.defaultPrevented ? undefined : sessionShortcutKey(event)
+    if (!key || (key !== nextTabShortcut.value && key !== addTabShortcut.value)) return
     event.preventDefault()
     event.stopPropagation()
+    if (key === nextTabShortcut.value) nextTab(event)
+    else if (!event.repeat) openAddMenu()
+  }
 
+  function focusSelectedTab () {
+    const bar = tabBar.value?.$el as HTMLElement | undefined
+    bar?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
+  }
+
+  async function nextTab (event: KeyboardEvent) {
     const next = tabs.value[(tabs.value.findIndex(item => item.id === tab.value) + 1) % tabs.value.length]!
     tab.value = next.id
     await nextTick()
 
-    const list = tabList.value?.$el as HTMLElement | undefined
-    if (tab.value === next.id && (document.activeElement === event.target || document.activeElement === document.body)) {
-      list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
-    }
+    if (tab.value === next.id && (document.activeElement === event.target || document.activeElement === document.body)) focusSelectedTab()
   }
+
+  /** An added agent tab gets an agent of its own, which is like the one of this session. */
+  async function openNewTab (kind: TabKind) {
+    if (kind !== 'screen') {
+      tab.value = addTab(kind)
+      return
+    }
+    if (!data.value) return
+    const key = await startNewAgent({ kind: data.value.agent.kind, cwd: data.value.agent.cwd })
+    if (key) tab.value = addTab(kind, key)
+  }
+
+  const addMenuOpen = ref(false)
+  // The menu needs the ref of its button for itself.
+  const addButton = () => (tabBar.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('[aria-haspopup="menu"]')
+  const addList = useTemplateRef('addList')
+  /** What had the focus before the shortcut opened the menu, and the tab at that time */
+  let beforeMenu: { element: Element | null, tab: string } | null = null
+
+  function openAddMenu () {
+    beforeMenu = { element: document.activeElement, tab: tab.value }
+    addMenuOpen.value = true
+    // Keys must not reach the terminal anymore.
+    addButton()?.focus()
+    focusAddMenu()
+  }
+
+  /** The items take no focus until the menu is in place. */
+  async function focusAddMenu (attempts = 20) {
+    await nextTick()
+    const list = addList.value?.$el as HTMLElement | undefined
+    if (!addMenuOpen.value || list?.contains(document.activeElement)) return
+    addList.value?.focus('first')
+    if (!list?.contains(document.activeElement) && attempts > 0) requestAnimationFrame(() => focusAddMenu(attempts - 1))
+  }
+
+  watch(addMenuOpen, open => {
+    const before = beforeMenu
+    if (open || !before) return
+    beforeMenu = null
+    // The menu first gives the focus to its button.
+    requestAnimationFrame(() => {
+      const focused = document.activeElement
+      const inMenu = (addList.value?.$el as HTMLElement | undefined)?.contains(focused)
+      if (!inMenu && focused !== addButton() && focused !== document.body) return
+      if (tab.value === before.tab && before.element instanceof HTMLElement) before.element.focus()
+      else focusSelectedTab()
+    })
+  })
 
   const screenVersion = ref(0)
   const opened = reactive(new Set([tab.value]))
@@ -321,6 +379,7 @@ ja:
   addTab: タブを追加
   closeTab: '{name} を閉じる'
   startFailed: ここで開けませんでした
+  newAgentFailed: 新しいエージェントを起動できませんでした
   moveTitle: ここで開き直しますか？
   moveText: 別の端末で動いているエージェントを終了し、同じ会話をダッシュボードで再開します。サーバーを止めると、このエージェントも終了します。
   moveBusy: 処理中です。進行中の作業は中断されます。
@@ -338,6 +397,7 @@ en:
   addTab: Add tab
   closeTab: 'Close {name}'
   startFailed: Could not open it here
+  newAgentFailed: Could not start a new agent
   moveTitle: Reopen here?
   moveText: This ends the agent in its other terminal and resumes the same conversation in the dashboard. It will end when the server is stopped.
   moveBusy: The agent is busy. Its current work will be interrupted.
