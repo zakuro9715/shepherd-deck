@@ -1,5 +1,5 @@
-export const TAB_KINDS = ['conversation', 'screen', 'terminal', 'tmux', 'git'] as const
-export type TabKind = typeof TAB_KINDS[number]
+import type { TabKind } from '../../shared/types/config.ts'
+import { TAB_KINDS } from '../../shared/types/config.ts'
 
 export interface SessionTab {
   /** The kind for the first tab of a kind, and `terminal-2` or `screen-2@claude:id` for further ones */

@@ -1,9 +1,9 @@
-import type { ConfiguredShortcuts } from '../../shared/types/config.ts'
+import type { ConfigFile, TabKind } from '../../shared/types/config.ts'
 import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'yaml'
-import { SHORTCUT_ACTIONS } from '../../shared/types/config.ts'
+import { SHORTCUT_ACTIONS, TAB_KINDS } from '../../shared/types/config.ts'
 
 const MODIFIERS = ['Ctrl', 'Alt', 'Shift', 'Meta']
 const MODIFIER_ALIASES: Record<string, string> = { control: 'Ctrl', option: 'Alt', cmd: 'Meta', command: 'Meta', super: 'Meta' }
@@ -31,23 +31,33 @@ export function normalizeShortcut (text: string): string | null {
   return [...MODIFIERS.filter(modifier => modifiers.includes(modifier)), key].join('+')
 }
 
-/** Reads the shortcuts from the text of the configuration file. Invalid ones are left out and reported. */
-export function parseShortcuts (text: string, report: (problem: string) => void): ConfiguredShortcuts {
-  const shortcuts: unknown = parse(text)?.shortcuts
-  if (shortcuts === undefined || shortcuts === null) {return {}}
-  if (typeof shortcuts !== 'object' || Array.isArray(shortcuts)) {
-    report('shortcuts must be a mapping')
+type Report = (problem: string) => void
+
+/** Returns the entries of a mapping that are known. Others are reported. */
+function readMapping<K extends string> (value: unknown, keys: readonly K[], name: string, report: Report): Partial<Record<K, unknown>> {
+  if (value === undefined || value === null) {return {}}
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    report(`${name} must be a mapping`)
     return {}
   }
-  const result: ConfiguredShortcuts = {}
-  for (const [name, value] of Object.entries(shortcuts)) {
-    const action = SHORTCUT_ACTIONS.find(action => action === name)
+  const entries = Object.entries(value).filter(([key]) => {
+    const known = (keys as readonly string[]).includes(key)
+    if (!known) {report(`unknown setting ${key} in ${name}`)}
+    return known
+  })
+  return Object.fromEntries(entries) as Partial<Record<K, unknown>>
+}
+
+function readShortcuts (value: unknown, report: Report): ConfigFile['shortcuts'] {
+  const shortcuts = readMapping(value, SHORTCUT_ACTIONS, 'shortcuts', report)
+  const result: ConfigFile['shortcuts'] = {}
+  for (const action of SHORTCUT_ACTIONS) {
+    const value = shortcuts[action]
+    if (value === undefined) {continue}
     const disabled = [null, false, ''].includes(value as null)
     const shortcut = disabled ? '' : (typeof value === 'string' ? normalizeShortcut(value) : null)
-    if (!action) {
-      report(`unknown shortcut ${name}`)
-    } else if (shortcut === null) {
-      report(`invalid key for ${name}: ${JSON.stringify(value)}`)
+    if (shortcut === null) {
+      report(`invalid key for ${action}: ${JSON.stringify(value)}`)
     } else {
       result[action] = shortcut
     }
@@ -55,16 +65,44 @@ export function parseShortcuts (text: string, report: (problem: string) => void)
   return result
 }
 
+const isTabKind = (value: unknown): value is TabKind => (TAB_KINDS as readonly unknown[]).includes(value)
+const isTabKinds = (value: unknown): value is TabKind[] => Array.isArray(value) && value.length > 0 && value.every(kind => isTabKind(kind))
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
+const isFontSize = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 6 && Number(value) <= 72
+
+/** Reads the text of the configuration file. Invalid settings are left out and reported. */
+export function parseConfig (text: string, report: Report): ConfigFile {
+  const config = readMapping(parse(text), ['shortcuts', 'tabs', 'terminal'], 'the configuration', report)
+  const tabs = readMapping(config.tabs, ['default', 'initial', 'tmuxWithoutAgent'], 'tabs', report)
+  const terminal = readMapping(config.terminal, ['fontSize'], 'terminal', report)
+
+  function check<T> (name: string, value: unknown, isValid: (value: unknown) => value is T): T | undefined {
+    if (value === undefined || value === null) {return undefined}
+    if (isValid(value)) {return value}
+    report(`invalid value for ${name}: ${JSON.stringify(value)}`)
+  }
+
+  return {
+    shortcuts: readShortcuts(config.shortcuts, report),
+    tabs: {
+      default: check('tabs.default', tabs.default, isTabKinds),
+      initial: check('tabs.initial', tabs.initial, isTabKind),
+      tmuxWithoutAgent: check('tabs.tmuxWithoutAgent', tabs.tmuxWithoutAgent, isBoolean),
+    },
+    terminal: { fontSize: check('terminal.fontSize', terminal.fontSize, isFontSize) },
+  }
+}
+
 const configPath = () => join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'shepherd-deck/config.yaml')
 
 /** Reads the configuration again each time, so that reloading the page is enough to apply changes. */
-export async function readShortcuts (): Promise<ConfiguredShortcuts> {
+export async function readConfig (): Promise<ConfigFile> {
   const path = configPath()
   const report = (problem: string) => console.warn(`${path}: ${problem}`)
   try {
-    return parseShortcuts(await readFile(path, 'utf8'), report)
+    return parseConfig(await readFile(path, 'utf8'), report)
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {report((error as Error).message)}
-    return {}
+    return parseConfig('', report)
   }
 }

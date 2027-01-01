@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newTabId, parseTab, TAB_KINDS, visibleTabKinds } from '../app/utils/sessionTabs.ts'
+import { newTabId, parseTab, visibleTabKinds } from '../app/utils/sessionTabs.ts'
+import { TAB_KINDS } from '../shared/types/config.ts'
 
 test('parseTab only accepts ids of tabs', () => {
   assert.deepEqual(parseTab('git'), { id: 'git', kind: 'git', number: 1 })

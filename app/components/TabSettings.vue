@@ -2,7 +2,8 @@
   <v-select
     class="mb-4"
     density="compact"
-    :hint="t('shownTabsHint')"
+    :disabled="shownTabsConfigured"
+    :hint="shownTabsConfigured ? t('configured') : t('shownTabsHint')"
     :items="kindItems(TAB_KINDS)"
     :label="t('shownTabs')"
     :model-value="shownTabs"
@@ -15,7 +16,8 @@
   <v-select
     class="mb-4"
     density="compact"
-    :hint="t('hint')"
+    :disabled="initialTabConfigured"
+    :hint="initialTabConfigured ? t('configured') : t('hint')"
     :items="kindItems(shownTabs)"
     :label="t('initialTab')"
     :model-value="initialTab"
@@ -27,7 +29,8 @@
   <v-checkbox
     class="mb-4"
     density="compact"
-    :hint="t('withoutAgentHint')"
+    :disabled="withoutAgentConfigured"
+    :hint="withoutAgentConfigured ? t('configured') : t('withoutAgentHint')"
     :label="t('withoutAgent')"
     :model-value="withoutAgent"
     persistent-hint
@@ -36,9 +39,9 @@
 </template>
 
 <script setup lang="ts">
-  const { shownTabs, setShownTabs } = useShownTabs()
-  const { initialTab, setInitialTab } = useInitialTab()
-  const { withoutAgent, setWithoutAgent } = useTmuxWithoutAgent()
+  const { shownTabs, isConfigured: shownTabsConfigured, setShownTabs } = useShownTabs()
+  const { initialTab, isConfigured: initialTabConfigured, setInitialTab } = useInitialTab()
+  const { withoutAgent, isConfigured: withoutAgentConfigured, setWithoutAgent } = useTmuxWithoutAgent()
 
   const { t } = useI18n({ useScope: 'local' })
   const kindItems = (kinds: readonly TabKind[]) => kinds.map(kind => ({ title: t(kind), value: kind }))
@@ -52,6 +55,7 @@ ja:
   hint: 次に開くセッションから使われます。新しく起動したエージェントは「エージェント」タブで開きます。
   withoutAgent: tmux タブにエージェントを表示しない
   withoutAgentHint: エージェントのセッションの代わりに、作業ディレクトリごとの専用セッションを開きます。
+  configured: config.yaml で設定されています
   conversation: 会話
   screen: エージェント
   terminal: ターミナル
@@ -64,6 +68,7 @@ en:
   hint: Applies to sessions that you open from now on. Newly started agents open with the Agent tab.
   withoutAgent: Do not show the agent in tmux tabs
   withoutAgentHint: Opens a separate session for the working directory instead of the agent's session.
+  configured: Set in config.yaml
   conversation: Conversation
   screen: Agent
   terminal: Terminal

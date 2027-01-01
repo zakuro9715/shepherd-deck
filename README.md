@@ -8,16 +8,38 @@
 
 ## Configuration
 
-Shortcuts can be set in `~/.config/shepherd-deck/config.yaml` (or below `$XDG_CONFIG_HOME`). They take precedence over
-the settings in the browser. Reload the page to apply changes.
+All settings can be set in `~/.config/shepherd-deck/config.yaml` (or below `$XDG_CONFIG_HOME`). They take precedence
+over the settings in the browser. Reload the page to apply changes.
 
 ```yaml
 shortcuts:
   nextTab: Ctrl+Tab
   addTab: Alt+N
   nextSession: null # disabled
+tabs:
+  default: [conversation, screen, git]
+  initial: screen
+  tmuxWithoutAgent: true
+terminal:
+  fontSize: 14
 ```
+
+All of them are optional. Invalid ones are ignored and reported in the output of the server.
+
+### `shortcuts`
 
 A shortcut is a key after any of `Ctrl`, `Alt`, `Shift` and `Meta`, in any order and case. Characters and `Space` need
 `Ctrl`, `Alt` or `Meta`. Other keys are `Tab`, `Enter`, `Backspace`, `Delete`, `Insert`, `Home`, `End`, `PageUp`,
 `PageDown`, `Up`, `Down`, `Left`, `Right`, `ContextMenu` and `F1` to `F24`.
+
+### `tabs`
+
+The kinds of tabs are `conversation`, `screen` (the agent), `terminal`, `tmux` and `git`.
+
+- `default`: tabs that every session shows from the start, at least one. Their order is fixed.
+- `initial`: tab that sessions open with. It should be one of the default tabs.
+- `tmuxWithoutAgent`: whether tmux tabs open a separate session instead of the agent's.
+
+### `terminal`
+
+- `fontSize`: size of the text in pixels, from 6 to 72.

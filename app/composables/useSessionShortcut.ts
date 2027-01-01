@@ -12,17 +12,7 @@ const ACTIONS: Record<keyof typeof defaults, ShortcutAction> = {
 
 export function useSessionShortcut (name: keyof typeof defaults) {
   const defaultShortcut = defaults[name]
-  const saved = useCookie(name, { default: () => defaultShortcut, maxAge: 365 * 24 * 60 * 60, sameSite: 'strict' })
-  const chosen = useState(name, () => saved.value)
-  const configured = useConfiguredShortcuts()
-  /** Whether the configuration file sets the shortcut, which then cannot be changed here */
-  const isConfigured = computed(() => configured.value[ACTIONS[name]] !== undefined)
-  const shortcut = computed(() => configured.value[ACTIONS[name]] ?? chosen.value)
-
-  function setShortcut (value: string) {
-    chosen.value = value
-    saved.value = value
-  }
+  const { value: shortcut, isConfigured, set: setShortcut } = useSetting(name, defaultShortcut, config => config.shortcuts[ACTIONS[name]])
 
   return { shortcut, isConfigured, setShortcut, defaultShortcut }
 }

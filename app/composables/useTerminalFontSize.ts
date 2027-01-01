@@ -3,13 +3,9 @@ const DEFAULT_SIZE = 14
 
 /** Size of the text in all terminals, in pixels. */
 export function useTerminalFontSize () {
-  const saved = useCookie<number>('terminalFontSize', { default: () => DEFAULT_SIZE, maxAge: 365 * 24 * 60 * 60, sameSite: 'strict' })
-  const fontSize = useState('terminalFontSize', () => TERMINAL_FONT_SIZES.includes(saved.value) ? saved.value : DEFAULT_SIZE)
+  const { value, isConfigured, set: setFontSize } = useSetting('terminalFontSize', DEFAULT_SIZE, config => config.terminal.fontSize)
+  // The configuration file is checked already and allows more sizes.
+  const fontSize = computed(() => isConfigured.value || TERMINAL_FONT_SIZES.includes(value.value) ? value.value : DEFAULT_SIZE)
 
-  function setFontSize (value: number) {
-    fontSize.value = value
-    saved.value = value
-  }
-
-  return { fontSize, setFontSize }
+  return { fontSize, isConfigured, setFontSize }
 }
