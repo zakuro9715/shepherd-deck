@@ -12,6 +12,8 @@
 
         <StartAgentDialog size="default" @started="select($event)" />
 
+        <ConsoleDialog />
+
         <SettingsDialog>
           <LanguageSettings />
           <BarSettings />
