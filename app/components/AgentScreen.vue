@@ -31,6 +31,8 @@
     <div ref="scroller" class="flex-1-1-0 overflow-auto ma-2" @wheel.capture="scrollFirst">
       <div ref="container" class="fill-height" @paste.capture.prevent.stop="paste" />
     </div>
+
+    <TerminalKeys v-if="state === 'open'" :container="container" @press="send({ type: 'input', data: $event })" />
   </v-sheet>
 </template>
 

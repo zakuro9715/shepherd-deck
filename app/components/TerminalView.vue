@@ -17,6 +17,8 @@
     <div class="flex-1-1-0 overflow-hidden pa-2">
       <div ref="container" class="fill-height" />
     </div>
+
+    <TerminalKeys v-if="state === 'open'" :container="container" @press="send({ type: 'input', data: $event })" />
   </v-sheet>
 </template>
 
