@@ -22,7 +22,7 @@ test('parseConfig reports what it leaves out', () => {
   const read = (text: string) => parseConfig(text, problem => problems.push(problem))
   const count = () => problems.splice(0).length
 
-  assert.deepEqual(read('shortcuts:\n  nextTab: ctrl+tab\n  addTab: null\n  nextSession: x\n  other: Tab\n').shortcuts, { nextTab: 'Ctrl+Tab', addTab: '' })
+  assert.deepEqual(read('shortcuts:\n  nextTab: ctrl+tab\n  previousTab: shift+ctrl+tab\n  addTab: null\n  nextSession: x\n  other: Tab\n').shortcuts, { nextTab: 'Ctrl+Tab', previousTab: 'Ctrl+Shift+Tab', addTab: '' })
   assert.equal(count(), 2)
 
   assert.deepEqual(read('tabs: {default: [git, screen], initial: git, tmuxWithoutAgent: false}\nterminal: {fontSize: 17}'), {

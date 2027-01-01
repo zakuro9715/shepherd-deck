@@ -232,14 +232,16 @@
 
   const tabBar = useTemplateRef('tabBar')
   const { shortcut: nextTabShortcut } = useSessionShortcut('sessionTabShortcut')
+  const { shortcut: previousTabShortcut } = useSessionShortcut('previousTabShortcut')
   const { shortcut: addTabShortcut } = useSessionShortcut('addTabShortcut')
 
   function onShortcut (event: KeyboardEvent) {
     const key = event.defaultPrevented ? undefined : sessionShortcutKey(event)
-    if (!key || (key !== nextTabShortcut.value && key !== addTabShortcut.value)) return
+    if (!key || ![nextTabShortcut.value, previousTabShortcut.value, addTabShortcut.value].includes(key)) return
     event.preventDefault()
     event.stopPropagation()
-    if (key === nextTabShortcut.value) nextTab(event)
+    if (key === nextTabShortcut.value) switchTab(event, 1)
+    else if (key === previousTabShortcut.value) switchTab(event, -1)
     else if (!event.repeat) openAddMenu()
   }
 
@@ -248,8 +250,9 @@
     bar?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
   }
 
-  async function nextTab (event: KeyboardEvent) {
-    const next = tabs.value[(tabs.value.findIndex(item => item.id === tab.value) + 1) % tabs.value.length]!
+  async function switchTab (event: KeyboardEvent, offset: -1 | 1) {
+    const { length } = tabs.value
+    const next = tabs.value[(tabs.value.findIndex(item => item.id === tab.value) + offset + length) % length]!
     tab.value = next.id
     await nextTick()
 

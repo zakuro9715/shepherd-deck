@@ -15,6 +15,7 @@ or with any other editor and reload the page.
 ```yaml
 shortcuts:
   nextTab: Ctrl+Tab
+  previousTab: Ctrl+Shift+Tab
   addTab: Alt+N
   nextSession: null # disabled
 tabs:

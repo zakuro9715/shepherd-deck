@@ -30,6 +30,7 @@
 <script setup lang="ts">
   const settings = reactive([
     { label: 'nextTab', ...useSessionShortcut('sessionTabShortcut') },
+    { label: 'previousTab', ...useSessionShortcut('previousTabShortcut') },
     { label: 'addTab', ...useSessionShortcut('addTabShortcut') },
     { label: 'nextSession', ...useSessionShortcut('nextSessionShortcut') },
   ])
@@ -57,6 +58,7 @@
 ja:
   title: キー設定
   nextTab: セッション内の次のタブに切り替え
+  previousTab: セッション内の前のタブに切り替え
   addTab: タブの追加メニューを開く
   nextSession: 同じグループ内の次のセッションに切り替え
   recording: キーを押してください
@@ -68,6 +70,7 @@ ja:
 en:
   title: Keyboard shortcuts
   nextTab: Switch to the next session tab
+  previousTab: Switch to the previous session tab
   addTab: Open the menu to add a tab
   nextSession: Switch to the next session in the same group
   recording: Press a key

@@ -1,11 +1,14 @@
 const defaults = {
   sessionTabShortcut: 'Tab',
+  // Not Shift+Tab, which switches modes in the terminals of agents.
+  previousTabShortcut: 'Alt+Shift+P',
   addTabShortcut: 'Alt+N',
   nextSessionShortcut: 'Ctrl+Tab',
 }
 
 const ACTIONS: Record<keyof typeof defaults, ShortcutAction> = {
   sessionTabShortcut: 'nextTab',
+  previousTabShortcut: 'previousTab',
   addTabShortcut: 'addTab',
   nextSessionShortcut: 'nextSession',
 }
