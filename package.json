@@ -4,10 +4,10 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
-    "tunnel": "lt --subdomain=shepherd --port 8888",
-    "dev": "PORT=8888 nuxt dev",
     "generate": "nuxt generate",
-    "preview": "PORT=8888 nuxt preview",
+    "tunnel": "lt --subdomain=shepherd --port ${PORT:-8888}",
+    "dev": "PORT=${PORT:-8888} sh scripts/auto-restart.sh nuxt dev",
+    "preview": "PORT=${PORT:-8888} nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "node --test test/*.test.ts",
     "lint": "eslint",
