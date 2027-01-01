@@ -6,7 +6,8 @@ const KEY: InjectionKey<Agents> = Symbol('agents')
 
 /** Starts polling the running agents, and shares them with the components below. */
 export function provideAgents (): Agents {
-  const agents = usePolling(() => $fetch<AgentListResponse>('/api/agents'))
+  // Without a timeout, a lost network would leave the request pending instead of failing.
+  const agents = usePolling(() => $fetch<AgentListResponse>('/api/agents', { timeout: 10_000 }))
   provide(KEY, agents)
   return agents
 }

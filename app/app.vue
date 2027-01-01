@@ -6,6 +6,7 @@
       </template>
 
       <template #append>
+        <ConnectionStatus :error="error" :loaded="!!data" />
         <UsageSummary />
         <!-- Narrow screens have no room for it, and the bar with the agents shows their status too. -->
         <AgentStatusSummary v-if="data && !xs" :agents="data.agents" />
@@ -62,7 +63,7 @@
 
   const { xs } = useDisplay()
   const listOpen = useAgentListOpen()
-  const { data } = provideAgents()
+  const { data, error } = provideAgents()
   const { selectedKey, openKeys, select, toggleAll } = usePanes()
 
   async function selectShortcut (key: string) {
