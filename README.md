@@ -9,7 +9,8 @@
 ## Access from other devices
 
 `pnpm tunnel` makes the dashboard available to the devices of your [Tailscale](https://tailscale.com) network while it
-runs at `PORT` (8888). It prints the URL. Set a password in `.env.tunnel`, which Git ignores, or in the environment:
+runs at `PORT` (8888). It prints the URL once the dashboard is ready. Set a password in `.env.tunnel`, which Git ignores,
+or in the environment:
 
 ```sh
 TUNNEL_PASSWORD=...
