@@ -30,7 +30,7 @@
 
   const container = useTemplateRef('container')
   let resizeObserver: ResizeObserver | undefined
-  const { terminal, fittingSize } = useXterm(container, { disableStdin: true, scrollback: 500_000 }, () => {
+  const { terminal, fittingSize } = useXterm(container, { disableStdin: true, scrollback: 500_000 }, fit, () => {
     terminal()?.registerLinkProvider({ provideLinks: (row, callback) => callback(linksAt(row)) })
     fit()
     resizeObserver = new ResizeObserver(fit)
