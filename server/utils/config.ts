@@ -66,9 +66,12 @@ function readShortcuts (value: unknown, report: Report): ConfigFile['shortcuts']
 }
 
 const isTabKind = (value: unknown): value is TabKind => (TAB_KINDS as readonly unknown[]).includes(value)
-const isTabKinds = (value: unknown): value is TabKind[] => Array.isArray(value) && value.length > 0 && value.every(kind => isTabKind(kind))
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
 const isFontSize = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 6 && Number(value) <= 72
+
+function isTabKinds (value: unknown): value is TabKind[] {
+  return Array.isArray(value) && value.length > 0 && value.every(kind => isTabKind(kind)) && new Set(value).size === value.length
+}
 
 /** Reads the text of the configuration file. Invalid settings are left out and reported. */
 export function parseConfig (text: string, report: Report): ConfigFile {

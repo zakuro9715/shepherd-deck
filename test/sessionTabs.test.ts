@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newTabId, parseTab, visibleTabKinds } from '../app/utils/sessionTabs.ts'
+import { moveTabKind, newTabId, orderTabKinds, parseTab, visibleTabKinds } from '../app/utils/sessionTabs.ts'
 import { TAB_KINDS } from '../shared/types/config.ts'
 
 test('parseTab only accepts ids of tabs', () => {
@@ -19,4 +19,18 @@ test('newTabId fills gaps', () => {
 test('visibleTabKinds never leaves a session without tabs', () => {
   assert.deepEqual(visibleTabKinds(['git', 'x']), TAB_KINDS.filter(kind => kind !== 'git'))
   for (const hidden of [[], [...TAB_KINDS], null, 'git']) {assert.deepEqual(visibleTabKinds(hidden), [...TAB_KINDS])}
+})
+
+test('orderTabKinds keeps every kind once', () => {
+  assert.deepEqual(orderTabKinds(['git', 'x', 'screen', 'git']), ['git', 'screen', 'conversation', 'terminal', 'tmux'])
+  for (const order of [[], null, 'git']) {assert.deepEqual(orderTabKinds(order), [...TAB_KINDS])}
+  assert.deepEqual(visibleTabKinds(['screen', 'tmux'], orderTabKinds(['git', 'screen'])), ['git', 'conversation', 'terminal'])
+})
+
+test('moveTabKind stops at the ends', () => {
+  assert.deepEqual(moveTabKind(['git', 'screen', 'tmux'], 'screen', -1), ['screen', 'git', 'tmux'])
+  assert.deepEqual(moveTabKind(['git', 'screen', 'tmux'], 'screen', 1), ['git', 'tmux', 'screen'])
+  assert.deepEqual(moveTabKind(['git', 'screen'], 'git', -1), ['git', 'screen'])
+  assert.deepEqual(moveTabKind(['git', 'screen'], 'screen', 1), ['git', 'screen'])
+  assert.deepEqual(moveTabKind(['git'], 'tmux', 1), ['git'])
 })

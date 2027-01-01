@@ -10,10 +10,24 @@ export interface SessionTab {
   agent?: string
 }
 
+/** All kinds in the given order. Those that it lacks are at the end. */
+export function orderTabKinds (order: unknown): TabKind[] {
+  const known = Array.isArray(order) ? order.filter((kind): kind is TabKind => TAB_KINDS.includes(kind)) : []
+  return [...new Set([...known, ...TAB_KINDS])]
+}
+
+/** Swaps a kind with the one before or after it, if there is one. */
+export function moveTabKind (kinds: TabKind[], kind: TabKind, offset: -1 | 1): TabKind[] {
+  const index = kinds.indexOf(kind)
+  const other = kinds[index + offset]
+  if (index === -1 || !other) {return kinds}
+  return kinds.with(index, other).with(index + offset, kind)
+}
+
 /** Kinds that are not hidden. All of them if nothing would be left. */
-export function visibleTabKinds (hidden: unknown): TabKind[] {
-  const kinds = TAB_KINDS.filter(kind => !Array.isArray(hidden) || !hidden.includes(kind))
-  return kinds.length > 0 ? kinds : [...TAB_KINDS]
+export function visibleTabKinds (hidden: unknown, kinds: readonly TabKind[] = TAB_KINDS): TabKind[] {
+  const visible = kinds.filter(kind => !Array.isArray(hidden) || !hidden.includes(kind))
+  return visible.length > 0 ? visible : [...kinds]
 }
 
 /** Returns null for ids that no tab can have. */

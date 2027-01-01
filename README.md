@@ -37,7 +37,7 @@ A shortcut is a key after any of `Ctrl`, `Alt`, `Shift` and `Meta`, in any order
 
 The kinds of tabs are `conversation`, `screen` (the agent), `terminal`, `tmux` and `git`.
 
-- `default`: tabs that every session shows from the start, at least one. Their order is fixed.
+- `default`: tabs that every session shows from the start, in this order, at least one.
 - `initial`: tab that sessions open with. It should be one of the default tabs.
 - `tmuxWithoutAgent`: whether tmux tabs open a separate session instead of the agent's.
 

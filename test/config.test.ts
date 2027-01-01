@@ -34,7 +34,7 @@ test('parseConfig reports what it leaves out', () => {
   assert.equal(count(), 0)
 
   for (const text of [
-    'text', 'other: 1', 'shortcuts: [a]', 'tabs: 1', 'tabs: {default: []}', 'tabs: {default: [x]}', 'tabs: {default: git}', 'tabs: {initial: x}',
+    'text', 'other: 1', 'shortcuts: [a]', 'tabs: 1', 'tabs: {default: []}', 'tabs: {default: [x]}', 'tabs: {default: [git, git]}', 'tabs: {default: git}', 'tabs: {initial: x}',
     'tabs: {tmuxWithoutAgent: 1}', 'terminal: {fontSize: 5}', 'terminal: {fontSize: "14"}', 'terminal: {fontSize: 14.5}', 'terminal: {size: 14}',
   ]) {
     assert.deepEqual(read(text), EMPTY, text)

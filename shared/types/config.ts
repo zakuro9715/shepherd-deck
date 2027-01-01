@@ -9,7 +9,7 @@ export interface ConfigFile {
   /** Empty ones are disabled. */
   shortcuts: Partial<Record<ShortcutAction, string>>
   tabs: {
-    /** The tabs that every session has from the start, at least one */
+    /** The tabs that every session has from the start, in this order, at least one */
     default?: TabKind[]
     initial?: TabKind
     tmuxWithoutAgent?: boolean
