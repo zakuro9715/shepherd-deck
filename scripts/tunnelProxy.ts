@@ -1,6 +1,17 @@
 import type { IncomingMessage, Server } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { createServer, request } from 'node:http'
+import { createGzip } from 'node:zlib'
+
+const COMPRESSIBLE = /^(?:text\/(?!event-stream)|application\/(?:[\w.+-]*json|javascript|wasm)|image\/svg)/
+
+/** The dashboard itself does not compress, which is fine on this machine but slow on mobile networks. */
+function canCompress (req: IncomingMessage, { headers, statusCode }: IncomingMessage) {
+  return req.method === 'GET' && statusCode === 200 && !headers['content-encoding']
+    && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))
+    && COMPRESSIBLE.test(headers['content-type'] ?? '')
+    && !(Number(headers['content-length']) < 1000)
+}
 
 /**
  * Server that passes requests from Tailscale on to the dashboard at the port of this machine. It makes them look local,
@@ -32,9 +43,23 @@ export function createTunnelProxy ({ host, login, port }: {
     }
     const upstream = forward(req)
     upstream.on('response', response => {
-      res.writeHead(response.statusCode ?? 502, response.headers)
       response.on('error', () => res.destroy())
-      response.pipe(res)
+      if (!canCompress(req, response)) {
+        res.writeHead(response.statusCode ?? 502, response.headers)
+        response.pipe(res)
+        return
+      }
+      const { 'content-length': _, etag, vary, ...headers } = response.headers
+      res.writeHead(200, {
+        ...headers,
+        'content-encoding': 'gzip',
+        'vary': [vary, 'Accept-Encoding'].filter(Boolean).join(', '),
+        // The bytes differ from those that a strong tag stands for.
+        ...etag && { etag: etag.replace(/^(?!W\/)/, 'W/') },
+      })
+      const gzip = createGzip()
+      gzip.on('error', () => res.destroy())
+      response.pipe(gzip).pipe(res)
     })
     upstream.on('error', () => {
       if (res.headersSent) {res.destroy()} else {res.writeHead(502).end('The dashboard is not running')}
