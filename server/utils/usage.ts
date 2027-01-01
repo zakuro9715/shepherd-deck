@@ -97,7 +97,7 @@ async function runUsageCommand (command: string, args: string[] = []) {
   }
 }
 
-const READERS: Record<AgentKind, () => Promise<UsageLimit[]>> = {
+const READERS: Record<Exclude<AgentKind, 'shell'>, () => Promise<UsageLimit[]>> = {
   claude: async () => claudeLimits((await runUsageCommand('claude', ['--no-session-persistence'])).result),
   codex: async () => codexLimits(await callCodexServer(codexServerSocket(), 'account/rateLimits/read') as CodexRateLimits),
   agy: async () => agyLimits(await runUsageCommand('agy')),
@@ -105,7 +105,7 @@ const READERS: Record<AgentKind, () => Promise<UsageLimit[]>> = {
 
 const cache = new Map<AgentKind, { expires: number, usage: Promise<AgentUsage | null> }>()
 
-async function readUsage (kind: AgentKind, previous: AgentUsage | null): Promise<AgentUsage | null> {
+async function readUsage (kind: keyof typeof READERS, previous: AgentUsage | null): Promise<AgentUsage | null> {
   try {
     const limits = await READERS[kind]()
     if (limits.length > 0) {return { kind, limits, updatedAt: Date.now() }}
@@ -121,7 +121,7 @@ async function readUsage (kind: AgentKind, previous: AgentUsage | null): Promise
 
 /** Lists the usage of each tool. Reading it starts processes, so results are kept for a while. */
 export async function listUsage (): Promise<AgentUsage[]> {
-  const usages = await Promise.all((Object.keys(READERS) as AgentKind[]).map(async kind => {
+  const usages = await Promise.all((Object.keys(READERS) as (keyof typeof READERS)[]).map(async kind => {
     const cached = cache.get(kind)
     if (cached && cached.expires > Date.now()) {return cached.usage}
     const usage = Promise.resolve(cached?.usage ?? null).then(previous => readUsage(kind, previous))

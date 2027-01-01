@@ -223,6 +223,8 @@
   const { started, starting, failure, start } = useStartAgent()
   const { failure: newAgentFailure, start: startNewAgent } = useStartAgent()
   const isNew = started.value.includes(props.sessionKey)
+  /** Whether the session is only a terminal, without an agent */
+  const isShell = props.sessionKey.startsWith('shell:')
   const TAB_ICONS: Record<TabKind, string> = {
     conversation: 'mdi-message-outline',
     screen: 'mdi-monitor',
@@ -231,10 +233,10 @@
     git: 'mdi-source-branch',
     pr: 'mdi-source-pull',
   }
-  const { tabs, add: addTab, show: showTab, isAdded, remove: removeTab, reorder: reorderTab, move: moveTabs } = useSessionTabs(() => props.sessionKey, isNew ? ['screen'] : [])
+  const { tabs, add: addTab, show: showTab, isAdded, remove: removeTab, reorder: reorderTab, move: moveTabs } = useSessionTabs(() => props.sessionKey, isNew ? ['screen'] : [], isShell ? ['screen'] : undefined)
   const { initialTab } = useInitialTab()
   const { position: titlePosition } = useSessionTitlePosition()
-  const tab = ref<string>(isNew ? 'screen' : initialTab.value)
+  const tab = ref<string>(isNew || isShell ? 'screen' : initialTab.value)
 
   function tabName ({ kind, number, agent: key }: SessionTab) {
     const agent = key ? agents.value?.agents.find(agent => agentKey(agent) === key) : data.value?.agent
@@ -313,8 +315,9 @@
     tab.value = addTab(kind)
   }
 
-  const newTabItems = computed(() => TAB_KINDS.flatMap(kind => kind === 'screen'
-    ? Object.entries(AGENT_KINDS).map(([agent, { label, icon }]) =>
+  const newTabItems = computed(() => TAB_KINDS.filter(kind => !isShell || kind !== 'conversation').flatMap(kind => kind === 'screen'
+    // Terminals have tabs of their own.
+    ? Object.entries(AGENT_KINDS).filter(([agent]) => agent !== 'shell').map(([agent, { label, icon }]) =>
       ({ title: t('newAgent', { agent: label }), icon, open: () => openNewAgent(agent as AgentKind) }))
     : [{ title: t(kind), icon: TAB_ICONS[kind], open: () => openNewTab(kind) }]))
 

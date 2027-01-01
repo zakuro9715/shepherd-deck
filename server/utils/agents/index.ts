@@ -14,8 +14,9 @@ import { agyProvider } from './agy.ts'
 import { claudeProvider } from './claude.ts'
 import { codexProvider } from './codex.ts'
 import { SendError } from './common.ts'
+import { shellProvider } from './shell.ts'
 
-const providers = [claudeProvider, codexProvider, agyProvider]
+const providers = [claudeProvider, codexProvider, agyProvider, shellProvider]
 const findProvider = (kind: unknown) => providers.find(provider => provider.kind === kind)
 
 /** Lists the agents of one kind, including those in the dashboard that have no session yet. */
@@ -93,10 +94,10 @@ export async function findAgentScreen ({ kind, id }: AgentSummary): Promise<Agen
 const EXIT_TIMEOUT = 10_000
 
 /** Ends the process that has a session open, and waits until it is gone. */
-async function endProcess (pid: number): Promise<void> {
+async function endProcess (pid: number, signal: NodeJS.Signals = 'SIGTERM'): Promise<void> {
   const startTime = await processStartTime(pid)
   if (startTime === null) {return}
-  process.kill(pid, 'SIGTERM')
+  process.kill(pid, signal)
   const deadline = Date.now() + EXIT_TIMEOUT
   while (await processStartTime(pid) === startTime) {
     if (Date.now() > deadline) {throw new StartError('running')}
@@ -123,7 +124,8 @@ export async function endAgent (kind: string, id: string, force: boolean): Promi
     // Threads of Codex share a process, so this is the terminal that shows the thread.
     const pid = host?.terminal.pid ?? await findProvider(kind)!.screenProcess(agent.id)
     if (!pid) {throw new EndError('no-process')}
-    await endProcess(pid)
+    // Interactive shells ignore the usual signal.
+    await endProcess(pid, kind === 'shell' ? 'SIGHUP' : undefined)
   } catch (error) {
     if (error instanceof EndError) {throw error}
     // It can end by itself in the meantime.

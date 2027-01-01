@@ -7,11 +7,12 @@ export function sortByDirectory<T extends AgentSummary> (agents: T[]): T[] {
   return agents.toSorted((a, b) => a.cwd.localeCompare(b.cwd))
 }
 
-/** Vuetify draws a list of SVG paths as an icon. */
-export const AGENT_KINDS: Record<AgentKind, { label: string, shortLabel: string, icon: string[] }> = {
+/** Vuetify draws a list of SVG paths as an icon, besides those with a name. */
+export const AGENT_KINDS: Record<AgentKind, { label: string, shortLabel: string, icon: string | string[] }> = {
   claude: { label: 'Claude Code', shortLabel: 'Claude', icon: [CLAUDE_LOGO] },
   codex: { label: 'Codex', shortLabel: 'Codex', icon: [OPENAI_LOGO] },
   agy: { label: 'Antigravity', shortLabel: 'Antigravity', icon: [ANTIGRAVITY_LOGO] },
+  shell: { label: 'Terminal', shortLabel: 'Terminal', icon: 'mdi-console' },
 }
 
 export const STATUS_STYLES: Record<AgentStatus, { color?: string, icon: string }> = {

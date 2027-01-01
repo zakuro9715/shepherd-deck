@@ -1,4 +1,5 @@
-export type AgentKind = 'claude' | 'codex' | 'agy'
+/** `shell` is a session with only a terminal. */
+export type AgentKind = 'claude' | 'codex' | 'agy' | 'shell'
 export type AgentStatus = 'busy' | 'waiting' | 'idle' | 'unknown'
 
 export interface AgentSummary {

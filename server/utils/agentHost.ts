@@ -65,6 +65,7 @@ const COMMANDS: Record<AgentKind, (id: string, resume: boolean) => string[]> = {
   claude: (id, resume) => [resume ? '--resume' : '--session-id', id],
   codex: (id, resume) => resume ? ['resume', id] : [],
   agy: (id, resume) => resume ? ['--conversation', id] : [],
+  shell: () => [],
 }
 
 /** Set for the programs that an agent starts. An agent started from there would take itself for a part of the other. */
@@ -96,17 +97,21 @@ export async function checkDirectory (value: unknown): Promise<string> {
   return path
 }
 
+async function findCommand (kind: AgentKind, env: NodeJS.ProcessEnv) {
+  return kind === 'shell' ? process.env.SHELL || '/bin/sh' : findExecutable(kind, env.PATH)
+}
+
 /** Fails when the command of the agent is missing. */
 export async function checkInstalled (kind: AgentKind): Promise<void> {
-  await findExecutable(kind, agentEnvironment(process.env, process.cwd()).PATH)
+  await findCommand(kind, agentEnvironment(process.env, process.cwd()))
 }
 
 /** Starts an agent in a directory, or continues the given session. Returns its id. */
 export async function hostAgent (kind: AgentKind, cwd: string, session?: string): Promise<string> {
   const env = agentEnvironment(process.env, process.cwd())
-  const command = await findExecutable(kind, env.PATH)
-  // Only Claude lets others choose the id of a new session.
-  const id = session ?? (kind === 'claude' ? randomUUID() : null)
+  const command = await findCommand(kind, env)
+  // Of the agents, only Claude lets others choose the id of a new session.
+  const id = session ?? (kind === 'claude' || kind === 'shell' ? randomUUID() : null)
   const terminal = createTerminal({ command, args: COMMANDS[kind](id ?? '', !!session), cwd, env }, () => hosted.delete(terminal.pid))
   hosted.set(terminal.pid, { kind, id, previousIds: [], cwd, startedAt: Date.now(), terminal })
   return id ?? pendingId(terminal.pid)

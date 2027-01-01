@@ -29,10 +29,11 @@ function save (storageKey: string, key: string, ids: string[]) {
 
 /**
  * The tabs of a session. Added ones are remembered, as their shells keep running on the server. `needed` are there even
- * if the settings hide them. The order is that of the settings until a tab is moved.
+ * if the settings hide them. `only` replaces the tabs of the settings. The order is that of the settings until a tab is moved.
  */
-export function useSessionTabs (sessionKey: () => string, needed: TabKind[] = []) {
-  const { shownTabs } = useShownTabs()
+export function useSessionTabs (sessionKey: () => string, needed: TabKind[] = [], only?: TabKind[]) {
+  const { shownTabs: defaultTabs } = useShownTabs()
+  const shownTabs = computed(() => only ?? defaultTabs.value)
   const added = ref<string[]>(needed)
   const order = ref<string[]>([])
   // The server does not know them.
