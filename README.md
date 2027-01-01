@@ -15,6 +15,8 @@ runs at `PORT` (8888). It prints the URL. Set a password in `.env.tunnel`, which
 TUNNEL_PASSWORD=...
 ```
 
+If `.env.tunnel` exists, `pnpm dev` starts the tunnel too and stops it at the end.
+
 Tailscale needs this once:
 
 - Let your user change what it serves: `sudo tailscale set --operator=$USER`
