@@ -2,12 +2,18 @@ export const TAB_KINDS = ['conversation', 'screen', 'terminal', 'tmux', 'git'] a
 export type TabKind = typeof TAB_KINDS[number]
 
 export interface SessionTab {
-  /** The kind for the tab that every session has, and `terminal-2` or `screen-2@claude:id` for added ones */
+  /** The kind for the first tab of a kind, and `terminal-2` or `screen-2@claude:id` for further ones */
   id: string
   kind: TabKind
   number: number
   /** Key of the agent that was started for this tab */
   agent?: string
+}
+
+/** Kinds that are not hidden. All of them if nothing would be left. */
+export function visibleTabKinds (hidden: unknown): TabKind[] {
+  const kinds = TAB_KINDS.filter(kind => !Array.isArray(hidden) || !hidden.includes(kind))
+  return kinds.length > 0 ? kinds : [...TAB_KINDS]
 }
 
 /** Returns null for ids that no tab can have. */

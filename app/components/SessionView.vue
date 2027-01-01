@@ -83,7 +83,7 @@
           :value="item.id"
           @keydown="$event.key === 'Delete' && closeTab(item)"
         >
-          <template v-if="item.number > 1" #append>
+          <template v-if="isAdded(item)" #append>
             <v-icon
               :aria-label="t('closeTab', { name: tabName(item) })"
               icon="mdi-close"
@@ -217,7 +217,7 @@
     tmux: 'mdi-view-quilt-outline',
     git: 'mdi-source-branch',
   }
-  const { tabs, add: addTab, remove: removeTab, move: moveTabs } = useSessionTabs(() => props.sessionKey)
+  const { tabs, add: addTab, show: showTab, isAdded, remove: removeTab, move: moveTabs } = useSessionTabs(() => props.sessionKey, isNew ? ['screen'] : [])
   const { initialTab } = useInitialTab()
   const tab = ref<string>(isNew ? 'screen' : initialTab.value)
   const tabName = ({ kind, number }: SessionTab) => number > 1 ? `${t(kind)} ${number}` : t(kind)
@@ -303,8 +303,14 @@
     opened.add(id)
   })
 
-  function closeTab ({ id, kind, number }: SessionTab) {
-    if (number === 1) return
+  // The settings can hide the current tab.
+  watch(tabs, items => {
+    if (!items.some(item => item.id === tab.value)) tab.value = items[0]!.id
+  })
+
+  function closeTab (item: SessionTab) {
+    if (!isAdded(item)) return
+    const { id, kind } = item
     if (tab.value === id) tab.value = tabs.value[tabs.value.findIndex(item => item.id === id) - 1]!.id
     opened.delete(id)
     removeTab(id)
@@ -342,6 +348,7 @@
     resumeFailed = !await start({ kind, cwd, resume: id, takeover })
     if (resumeFailed) return
     screenVersion.value++
+    showTab('screen')
     tab.value = 'screen'
     refresh()
   }

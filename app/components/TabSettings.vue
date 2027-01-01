@@ -2,8 +2,21 @@
   <v-select
     class="mb-4"
     density="compact"
+    :hint="t('shownTabsHint')"
+    :items="kindItems(TAB_KINDS)"
+    :label="t('shownTabs')"
+    :model-value="shownTabs"
+    multiple
+    persistent-hint
+    variant="outlined"
+    @update:model-value="setShownTabs"
+  />
+
+  <v-select
+    class="mb-4"
+    density="compact"
     :hint="t('hint')"
-    :items="TAB_KINDS.map(kind => ({ title: t(kind), value: kind }))"
+    :items="kindItems(shownTabs)"
     :label="t('initialTab')"
     :model-value="initialTab"
     persistent-hint
@@ -23,14 +36,18 @@
 </template>
 
 <script setup lang="ts">
+  const { shownTabs, setShownTabs } = useShownTabs()
   const { initialTab, setInitialTab } = useInitialTab()
   const { withoutAgent, setWithoutAgent } = useTmuxWithoutAgent()
 
   const { t } = useI18n({ useScope: 'local' })
+  const kindItems = (kinds: readonly TabKind[]) => kinds.map(kind => ({ title: t(kind), value: kind }))
 </script>
 
 <i18n lang="yaml">
 ja:
+  shownTabs: 初期タブ
+  shownTabsHint: すべてのセッションに最初から表示します。ほかのタブは「＋」から追加できます。
   initialTab: 最初に開くタブ
   hint: 次に開くセッションから使われます。新しく起動したエージェントは「エージェント」タブで開きます。
   withoutAgent: tmux タブにエージェントを表示しない
@@ -41,6 +58,8 @@ ja:
   tmux: tmux
   git: Git
 en:
+  shownTabs: Default tabs
+  shownTabsHint: Every session shows these from the start. Others can be added with “+”.
   initialTab: Initial tab
   hint: Applies to sessions that you open from now on. Newly started agents open with the Agent tab.
   withoutAgent: Do not show the agent in tmux tabs
