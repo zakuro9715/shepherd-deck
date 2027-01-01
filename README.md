@@ -17,6 +17,8 @@ language: en
 baseFontSize: 16
 agentBar:
   position: bottom
+sessionTitle:
+  position: top
 shortcuts:
   nextTab: Ctrl+Tab
   previousTab: Alt+Shift+P
@@ -44,6 +46,12 @@ Size that the text of the page is relative to, in pixels, from 10 to 32. Termina
 ### `agentBar`
 
 - `position`: `top` or `bottom` of the window.
+
+### `sessionTitle`
+
+The bar with the title and the directory of a session.
+
+- `position`: `top` or `bottom` of the session.
 
 ### `shortcuts`
 

@@ -11,7 +11,7 @@
 
         <SettingsDialog>
           <LanguageSettings />
-          <AgentBarSettings />
+          <BarSettings />
           <TabSettings />
           <FontSettings />
           <ShortcutSettings />

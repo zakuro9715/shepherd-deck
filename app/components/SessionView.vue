@@ -12,8 +12,9 @@
   >
     <v-list-item
       :active="active"
-      border="b"
+      :border="titlePosition === 'top' ? 'b' : 't'"
       class="flex-0-0 bg-surface"
+      :class="{ 'order-last': titlePosition === 'bottom' }"
       color="primary"
       density="compact"
       :title="data?.agent.title"
@@ -223,6 +224,7 @@
   }
   const { tabs, add: addTab, show: showTab, isAdded, remove: removeTab, reorder: reorderTab, move: moveTabs } = useSessionTabs(() => props.sessionKey, isNew ? ['screen'] : [])
   const { initialTab } = useInitialTab()
+  const { position: titlePosition } = useSessionTitlePosition()
   const tab = ref<string>(isNew ? 'screen' : initialTab.value)
 
   function tabName ({ kind, number, agent: key }: SessionTab) {

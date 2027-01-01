@@ -7,8 +7,8 @@ export type TabKind = typeof TAB_KINDS[number]
 export const LANGUAGES = ['ja', 'en'] as const
 export type Language = typeof LANGUAGES[number]
 
-export const AGENT_BAR_POSITIONS = ['top', 'bottom'] as const
-export type AgentBarPosition = typeof AGENT_BAR_POSITIONS[number]
+export const BAR_POSITIONS = ['top', 'bottom'] as const
+export type BarPosition = typeof BAR_POSITIONS[number]
 
 /** Settings from the configuration file. Those that it does not set are missing. */
 export interface ConfigFile {
@@ -16,7 +16,10 @@ export interface ConfigFile {
   /** In pixels */
   baseFontSize?: number
   agentBar: {
-    position?: AgentBarPosition
+    position?: BarPosition
+  }
+  sessionTitle: {
+    position?: BarPosition
   }
   /** Empty ones are disabled. */
   shortcuts: Partial<Record<ShortcutAction, string>>
