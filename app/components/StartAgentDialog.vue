@@ -23,6 +23,7 @@
 
           <v-combobox
             v-model="cwd"
+            class="directory"
             :error-messages="failure && !isWorktreeFailure ? t(`failure.${failure}`) : undefined"
             :hint="t('hint')"
             :items="directories"
@@ -30,7 +31,13 @@
             persistent-hint
             variant="outlined"
             @update:model-value="failure = null"
-          />
+          >
+            <template #item="{ props: item, internalItem }">
+              <v-list-item v-bind="item" :title="undefined">
+                <AgentPath class="opacity-100" :path="internalItem.title" />
+              </v-list-item>
+            </template>
+          </v-combobox>
 
           <v-checkbox
             v-model="inWorktree"
@@ -178,3 +185,16 @@ en:
     worktree: Could not create the worktree
     failed: Could not start the agent
 </i18n>
+
+<style scoped>
+/* Keeps the end of a long path while it is not edited, as in AgentPath. The marks keep slashes at the ends in place. */
+.directory :deep(.v-combobox__selection-text) {
+  direction: rtl;
+  text-align: left;
+}
+
+.directory :deep(.v-combobox__selection-text)::before,
+.directory :deep(.v-combobox__selection-text)::after {
+  content: '\200E';
+}
+</style>
