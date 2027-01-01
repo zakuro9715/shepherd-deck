@@ -211,7 +211,7 @@
   }>()
   const emit = defineEmits<{ close: [], open: [key: string], rename: [key: string] }>()
 
-  const { data, error, refresh } = usePolling(() => $fetch<SessionResponse>(agentUrl(props.sessionKey)))
+  const { data, error, refresh } = useSession(() => props.sessionKey)
 
   const ended = computed(() => (error.value as { statusCode?: number } | null)?.statusCode === 404)
 

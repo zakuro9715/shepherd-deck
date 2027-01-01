@@ -88,3 +88,11 @@ export interface SessionResponse {
   /** Number of older entries left out of `entries` */
   omitted: number
 }
+
+/** A session without the entries that the client already has */
+export interface SessionChanges extends SessionResponse {
+  /** Identifies the entries, for the next request */
+  version: string
+  /** Entries of the version in the request that come before `entries`. Without it, `entries` is complete. */
+  kept?: { start: number, count: number }
+}
