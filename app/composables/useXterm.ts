@@ -18,12 +18,15 @@ function ignoreQueries ({ parser }: Terminal) {
 /** Creates a terminal in the container once it is mounted. It follows the theme and the font size, which needs a new fit. */
 export function useXterm (
   container: Readonly<ShallowRef<HTMLElement | null>>, options: ITerminalOptions, fit: () => void, onReady: () => void,
+  /** Element around the container that scrolls before the terminal does */
+  scroller?: Readonly<ShallowRef<HTMLElement | null>>,
 ) {
   const theme = useTheme()
   const { fontSize } = useTerminalFontSize()
   let terminal: Terminal | undefined
   let fitAddon: FitAddon | undefined
   let unmounted = false
+  let removeSwipeScroll: (() => void) | undefined
 
   function updateTheme () {
     const { colors, dark } = theme.current.value
@@ -59,6 +62,7 @@ export function useXterm (
     terminal.onBell(beep)
     updateTheme()
     terminal.open(container.value)
+    removeSwipeScroll = addSwipeScroll(container.value, terminal, scroller?.value ?? undefined)
     // Copies the selection if there is one. Otherwise the shell gets Ctrl+C.
     terminal.attachCustomKeyEventHandler(event => !(event.ctrlKey && event.key === 'c' && terminal?.hasSelection()))
     onReady()
@@ -71,6 +75,7 @@ export function useXterm (
   })
   onBeforeUnmount(() => {
     unmounted = true
+    removeSwipeScroll?.()
     terminal?.dispose()
     terminal = undefined
   })

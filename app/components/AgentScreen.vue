@@ -113,7 +113,7 @@
     resizeObserver.observe(scroller.value!)
     connect()
     if (props.autofocus && props.visible) screen.focus()
-  })
+  }, scroller)
   onBeforeUnmount(() => resizeObserver?.disconnect())
 
   watch(() => props.visible, async visible => {
