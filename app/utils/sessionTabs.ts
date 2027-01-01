@@ -38,6 +38,12 @@ export function parseTab (id: unknown): SessionTab | null {
   return { id: String(id), kind, number: Number(number), ...agent && { agent } }
 }
 
+/** Sorts ids as in `order`. Those that it lacks keep their order at the end. */
+export function orderTabs (ids: string[], order: string[]): string[] {
+  const known = order.filter(id => ids.includes(id))
+  return [...new Set([...known, ...ids])]
+}
+
 /** Id for another tab of a kind, with the lowest number that is free. */
 export function newTabId (added: string[], kind: TabKind, agent?: string): string {
   const taken = new Set(added.map(id => parseTab(id)).filter(tab => tab?.kind === kind).map(tab => tab?.number))

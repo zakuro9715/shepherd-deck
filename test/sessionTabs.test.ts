@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { moveTabKind, newTabId, orderTabKinds, parseTab, visibleTabKinds } from '../app/utils/sessionTabs.ts'
+import { moveTabKind, newTabId, orderTabKinds, orderTabs, parseTab, visibleTabKinds } from '../app/utils/sessionTabs.ts'
 import { TAB_KINDS } from '../shared/types/config.ts'
 
 test('parseTab only accepts ids of tabs', () => {
@@ -33,4 +33,9 @@ test('moveTabKind stops at the ends', () => {
   assert.deepEqual(moveTabKind(['git', 'screen'], 'git', -1), ['git', 'screen'])
   assert.deepEqual(moveTabKind(['git', 'screen'], 'screen', 1), ['git', 'screen'])
   assert.deepEqual(moveTabKind(['git'], 'tmux', 1), ['git'])
+})
+
+test('orderTabs keeps every tab once', () => {
+  assert.deepEqual(orderTabs(['git', 'screen', 'git-2'], ['git-2', 'tmux', 'git', 'git-2']), ['git-2', 'git', 'screen'])
+  assert.deepEqual(orderTabs(['git', 'screen'], []), ['git', 'screen'])
 })

@@ -83,6 +83,7 @@
           :title="tabName(item)"
           :value="item.id"
           @keydown="$event.key === 'Delete' && closeTab(item)"
+          @pointerdown="startDrag($event, item.id)"
         >
           <span class="text-truncate">{{ tabName(item) }}</span>
 
@@ -220,7 +221,7 @@
     tmux: 'mdi-view-quilt-outline',
     git: 'mdi-source-branch',
   }
-  const { tabs, add: addTab, show: showTab, isAdded, remove: removeTab, move: moveTabs } = useSessionTabs(() => props.sessionKey, isNew ? ['screen'] : [])
+  const { tabs, add: addTab, show: showTab, isAdded, remove: removeTab, reorder: reorderTab, move: moveTabs } = useSessionTabs(() => props.sessionKey, isNew ? ['screen'] : [])
   const { initialTab } = useInitialTab()
   const tab = ref<string>(isNew ? 'screen' : initialTab.value)
 
@@ -257,6 +258,37 @@
     await nextTick()
 
     if (tab.value === next.id && (document.activeElement === event.target || document.activeElement === document.body)) focusSelectedTab()
+  }
+
+  let stopDrag: (() => void) | undefined
+  onBeforeUnmount(() => stopDrag?.())
+
+  /** Lets the mouse move a tab. Touches scroll the tabs instead. */
+  function startDrag (start: PointerEvent, id: string) {
+    if (start.button !== 0 || start.pointerType === 'touch') return
+    const THRESHOLD = 6
+    let dragging = false
+
+    function drag (event: PointerEvent) {
+      if (event.pointerId !== start.pointerId) return
+      if (!dragging && Math.abs(event.clientX - start.clientX) < THRESHOLD) return
+      // The tab can miss the click when it is moved.
+      if (!dragging) tab.value = id
+      dragging = true
+      const elements = [...(tabBar.value?.$el as HTMLElement).querySelectorAll<HTMLElement>('[role="tab"]')]
+      const before = elements.filter((element, index) => {
+        const { left, width } = element.getBoundingClientRect()
+        return tabs.value[index]?.id !== id && left + width / 2 < event.clientX
+      })
+      reorderTab(id, before.length)
+    }
+
+    stopDrag?.()
+    // Moving the tab in the page would end a capture of the pointer.
+    const controller = new AbortController()
+    stopDrag = () => controller.abort()
+    window.addEventListener('pointermove', drag, { signal: controller.signal })
+    for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, stopDrag, { signal: controller.signal })
   }
 
   /** An added agent tab gets an agent of its own, which is like the one of this session. */
@@ -322,7 +354,8 @@
   function closeTab (item: SessionTab) {
     if (!isAdded(item)) return
     const { id, kind } = item
-    if (tab.value === id) tab.value = tabs.value[tabs.value.findIndex(item => item.id === id) - 1]!.id
+    const index = tabs.value.findIndex(item => item.id === id)
+    if (tab.value === id) tab.value = tabs.value[index === 0 ? 1 : index - 1]!.id
     opened.delete(id)
     removeTab(id)
     // Its shell would keep running without a way back to it. For tmux, this only detaches from the session.
