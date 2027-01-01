@@ -87,6 +87,8 @@
           @click="expanded = !expanded"
         />
       </template>
+
+      <RefreshButton />
     </v-sheet>
   </v-layout-item>
 </template>

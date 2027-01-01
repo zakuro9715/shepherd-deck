@@ -2,8 +2,11 @@ export type TerminalState = 'open' | 'exited' | 'not-running' | 'no-terminal' | 
 
 type ContentMessage = Extract<TerminalServerMessage, { data: string }>
 
-/** Connects to a terminal on the server until the component is gone. */
-export function useTerminalSocket (path: () => string, receive: (message: ContentMessage) => void) {
+/**
+ * Connects to a terminal on the server until the component is gone. `reset` clears the screen before connecting again, if
+ * the server's first message does not.
+ */
+export function useTerminalSocket (path: () => string, receive: (message: ContentMessage) => void, reset?: () => void) {
   const state = ref<TerminalState>('open')
   let socket: WebSocket | undefined
 
@@ -26,9 +29,19 @@ export function useTerminalSocket (path: () => string, receive: (message: Conten
     })
   }
 
+  function reconnect () {
+    reset?.()
+    connect()
+  }
+
   function send (message: TerminalClientMessage) {
     if (socket?.readyState === WebSocket.OPEN) {socket.send(JSON.stringify(message))}
   }
+
+  // Connections can be dead without the browser noticing. Programs that ended are left to the user.
+  onRefreshAll(() => {
+    if (socket && (state.value === 'open' || state.value === 'disconnected')) {reconnect()}
+  })
 
   onBeforeUnmount(() => {
     const current = socket
@@ -36,5 +49,5 @@ export function useTerminalSocket (path: () => string, receive: (message: Conten
     current?.close()
   })
 
-  return { state, connect, send }
+  return { state, connect, reconnect, send }
 }

@@ -5,7 +5,7 @@
         v-bind="activator"
         :append-icon="open ? 'mdi-chevron-down' : 'mdi-chevron-up'"
         :aria-label="t('select')"
-        block
+        class="flex-1-1-0 min-w-0 [&>.v-btn\_\_content]:min-w-0"
         :prepend-icon="selected ? AGENT_KINDS[selected.kind].icon : undefined"
         size="large"
         variant="text"

@@ -40,7 +40,7 @@
   const { withoutAgent } = useTmuxWithoutAgent()
   const view = computed(() => props.tmux ? `&view=${withoutAgent.value ? 'own-tmux' : 'tmux'}` : '')
 
-  const { state, connect, send } = useTerminalSocket(
+  const { state, connect, reconnect, send } = useTerminalSocket(
     () => `/api/terminal?agent=${encodeURIComponent(props.sessionKey)}&shell=${encodeURIComponent(props.shell)}${view.value}`,
     message => {
       if (message.type === 'output') {
@@ -53,6 +53,7 @@
         sendSize()
       })
     },
+    () => terminal()?.reset(),
   )
 
   function sendSize () {
@@ -66,8 +67,7 @@
   }
 
   function open () {
-    terminal()?.reset()
-    connect()
+    reconnect()
     terminal()?.focus()
   }
 
@@ -87,9 +87,7 @@
 
   // The focus stays in the settings.
   watch(view, () => {
-    if (!terminal()) return
-    terminal()?.reset()
-    connect()
+    if (terminal()) reconnect()
   })
 
   watch(() => props.visible, async visible => {

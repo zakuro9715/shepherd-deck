@@ -35,6 +35,7 @@ export function usePolling<T> (request: () => Promise<T>, interval = 2000, enabl
     onVisibilityChange()
   })
   watch(enabled, onVisibilityChange)
+  onRefreshAll(() => enabled() ? poll() : undefined)
   onBeforeUnmount(() => {
     document.removeEventListener('visibilitychange', onVisibilityChange)
     stop()
