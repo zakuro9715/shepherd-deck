@@ -6,6 +6,11 @@
 
 - Install [pm2](https://github.com/unitech/pm2)
 
+## Development
+
+`pnpm dev` runs the dashboard at `PORT` (8888). In WSL, it also keeps Windows from going to sleep by itself while it
+runs. The display can still turn off, and closing the lid or choosing to sleep works as usual.
+
 ## Access from other devices
 
 If [Tailscale](https://tailscale.com) is installed, `pnpm dev` also makes the dashboard available to your other devices
