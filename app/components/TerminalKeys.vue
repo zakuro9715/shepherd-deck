@@ -2,6 +2,15 @@
   <!-- The buttons leave the focus where it is, so that the keyboard of the device stays as it is. -->
   <div v-if="mobile" class="d-flex flex-0-0 justify-end ga-2 pa-2 border-t" @mousedown.prevent>
     <v-btn
+      class="me-auto"
+      prepend-icon="mdi-keyboard-tab"
+      text="Tab"
+      :title="t('tabTitle')"
+      variant="tonal"
+      @click="press('\t')"
+    />
+
+    <v-btn
       color="error"
       prepend-icon="mdi-stop"
       :text="t('stop')"
@@ -65,11 +74,13 @@
 
 <i18n lang="yaml">
 ja:
+  tabTitle: Tab キーを送信
   stop: 停止
   stopTitle: 停止 (Ctrl+C)
   send: 送信
   sendTitle: 送信 (Enter)
 en:
+  tabTitle: Send the Tab key
   stop: Stop
   stopTitle: Stop (Ctrl+C)
   send: Send
